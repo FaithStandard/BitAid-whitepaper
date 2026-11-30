@@ -38,6 +38,7 @@ Bitaid no decreta un derecho a la seguridad ni pide que todos se pongan de acuer
 - **Cada rol deposita una fianza mayor que lo que podría ganar haciendo trampa.** Un árbitro que vota contra el fallo final pierde parte de ella.
 - **Falsear la escena es lo difícil.** Una grabación con su hash desde el momento de tomarla no se puede editar después, y una escena montada tiene que sostenerse ante varias cámaras independientes y ante quienes estuvieron allí.
 - **El peso se gana, no se compra.** El voto de un respondedor cuenta según el trabajo pagado que hizo en esa zona; el puesto de un árbitro, según los casos que ya juzgó. Ambos maduran con un tiempo de calendario que nadie puede comprar.
+- **Tres palomas, con algo en juego.** En 1943 Skinner propuso guiar un misil por mayoría de tres palomas amaestradas: ninguna era fiable sola, tres corrigiéndose entre sí sí lo eran. Bitaid conserva el principio y añade lo que las palomas nunca necesitaron: votos sellados que nadie puede copiar, fianzas que hacen que mentir cueste más de lo que paga, y un panel mayor para quien la mayoría perjudicó.
 - **Cualquier caso se puede reabrir.** Si tres paneles nuevos revocan un veredicto, se incauta toda la fianza del caso a quienes lo votaron, y con ella se indemniza a los perjudicados.
 - **Nada que capturar.** Sin token, sin empresa, sin administrador, sin votaciones de gobierno. El orden y la firmeza vienen de Bitcoin.
 
