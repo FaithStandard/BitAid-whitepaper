@@ -38,6 +38,7 @@ Bitaid does not declare a right to security or ask everyone to agree on one; it 
 - **Every role stakes a bond larger than what cheating could win.** An arbitrator who votes against the final ruling forfeits part of it.
 - **Faking the scene is the hard part.** Footage hashed the moment it is taken cannot be edited afterwards, and a staged scene must hold up across several independent cameras and the people who were there.
 - **Weight is earned, not bought.** A responder's vote counts by the paid work done in that area; an arbitrator's seat by the cases already judged. Both season over calendar time no one can buy.
+- **Three pigeons, with something at stake.** In 1943 Skinner proposed steering a missile by majority vote of three trained pigeons: no pigeon was reliable, three outvoting each other were. Bitaid keeps the principle and adds what pigeons never needed: sealed votes no one can copy, stakes that make a lie cost more than it pays, and a larger panel for anyone the majority wronged.
 - **Any case can be reopened.** Three fresh panels that overturn a verdict seize the whole case stake of those who voted for it, and repay the wronged.
 - **Nothing to capture.** No token, no company, no administrator, no governance vote. Ordering and finality come from Bitcoin.
 
