@@ -22,7 +22,7 @@ def allocate(available, claims):
 
 
 def settle(buffer, cap, bond, claims, seizure=0, fine=0, fees=0):
-    """One common liability buffer and bond, same exposure for all debits.
+    """Shared liability buffer plus personal bond. No separate fee reserve.
     Seizure overlaps indemnity. Fine and fees are additional and distinct.
     Fees here are senior to the dedicated retention fine within the residual.
     """
@@ -30,15 +30,57 @@ def settle(buffer, cap, bond, claims, seizure=0, fine=0, fees=0):
     available = eligible + bond
     paid = allocate(available, claims)
     awards = sum(paid.values())
-    total = min(available, max(awards, seizure) + fine + fees)
-    from_buffer = min(total, eligible)
-    from_bond = total - from_buffer
+    covered = min(available, max(awards, seizure))
+    from_buffer = min(covered, eligible)
+    from_bond = min(bond, covered - from_buffer + fine + fees)
+    total = from_bond + from_buffer
     return (paid, total - awards, buffer - from_buffer, bond - from_bond,
             sum(claims.values()) - awards)
 
 
 def authorized(units, exposure, minimum):
     return bool(units) and min(units) >= max(2 * exposure, minimum)
+
+
+def seat_capital(seats, v, penalty, fraction=100, conflicts=(), held=()):
+    """Rows are (personal sats, supplement sats, sponsor group, dedicated outpoint).
+    Caller supplies verified affiliations and only live dedicated supplements.
+    """
+    required = max(2 * v, penalty)
+    if not seats or not 1 <= fraction <= 100:
+        return False
+    floor = max(penalty, (fraction * required + 99) // 100)
+    groups, used = set(conflicts), set(held)
+    for personal, extra, sponsor, outpoint in seats:
+        if personal < floor or extra < 0 or personal + extra < required:
+            return False
+        if extra:
+            if not sponsor or not outpoint or sponsor in groups or outpoint in used:
+                return False
+            groups.add(sponsor)
+            used.add(outpoint)
+    return True
+
+
+def scaled_floor(v, n, penalty):
+    # Simulation comparator only.
+    quorum = (2 * n + 2) // 3
+    return max(penalty, (4 * v + quorum - 1) // quorum)
+
+
+def released(final, appeal_open, unpaid):
+    return final and not appeal_open and not unpaid
+
+
+def eligible(layers, retired, punitive=False):
+    """Layers in acceptance order. Freeze punitive eligibility at layer 0."""
+    choices = layers[:1] if punitive else layers
+    return next((u for u in choices if u not in retired), None)
+
+
+def package_ok(inputs, parent_output, replicated, cold_delay):
+    """Structural check only. No script interpreter or mempool simulation."""
+    return inputs == [parent_output] and replicated and cold_delay == 65535
 
 
 class Indemnity(unittest.TestCase):
@@ -82,12 +124,63 @@ class Indemnity(unittest.TestCase):
     def test_route_count(self):
         self.assertEqual((1 + 1 + 5 + 1) + (2 * 126 + 1) + (126 + 1), 388)
 
+    def test_routine_debits_preserve_shared_input(self):
+        self.assertEqual(settle(10*BTC, BTC, 8000, {}, fine=5000, fees=1000),
+                         ({}, 6000, 10*BTC, 2000, 0))
+        self.assertEqual(settle(10*BTC, BTC, 0, {}, fine=5000)[2], 10*BTC)
+        self.assertEqual(settle(10*BTC, BTC, 8000, {1: 100}, fine=5000)[2],
+                         10*BTC - 100)
+
+    def test_successor_is_not_punitive(self):
+        retired = {"u0"}
+        for client in (["u0", "u1"], ["u0", "u2"]):
+            self.assertEqual(eligible(client, retired), client[1])
+            self.assertIsNone(eligible(client, retired, punitive=True))
+        self.assertIsNone(eligible(["u0"], retired))
+        self.assertEqual(eligible(["fresh"], retired), "fresh")
+
+    def test_sponsors(self):
+        panel = [(10, 10, "X", "a"), (10, 10, "Y", "b"), (20, 0, None, None)]
+        self.assertTrue(seat_capital(panel, 10, 5, 50))
+        self.assertFalse(seat_capital(panel, 10, 5))  # uncalibrated
+        self.assertFalse(seat_capital(panel, 10, 11, 50))
+        self.assertFalse(seat_capital(panel, 10, 5, 50, conflicts=["X"]))
+        self.assertFalse(seat_capital(panel, 10, 5, 50, held=["a"]))
+        for row in [(10, 10, "Y", "a"), (10, 10, "X", "b"), (9, 11, "Y", "b")]:
+            self.assertFalse(seat_capital([panel[0], row, panel[2]], 10, 5, 50))
+
+    def test_release(self):
+        self.assertTrue(released(True, False, False))
+        for args in [(False, False, False), (True, True, False), (True, False, True)]:
+            self.assertFalse(released(*args))
+
+    def test_scaling_comparator(self):
+        self.assertEqual(scaled_floor(100*BTC, 30, 0), 20*BTC)
+        for n in (3, 7, 15, 30, 31, 63, 90):
+            q = (2*n+2)//3
+            k = scaled_floor(100*BTC+1, n, 0)
+            self.assertLess((k-1)*q, 4*(100*BTC+1))
+            self.assertGreaterEqual(k*q, 4*(100*BTC+1))
+
+    def test_parent_policy(self):
+        self.assertTrue(package_ok(["protected"], "protected", True, 65535))
+        self.assertFalse(package_ok(["protected", "fee"], "protected", True, 65535))
+        self.assertFalse(package_ok(["protected"], "protected", False, 65535))
+        self.assertFalse(package_ok(["protected"], "protected", True, 0))
+
+    def test_sliced_counts(self):
+        def routes(n, t):
+            return n + 3 + 1 + t*(n+1) + 1 + t*(2*n+1) + 5
+        self.assertEqual([routes(n, 10) for n in (5, 8, 10)], [185, 278, 340])
+        self.assertEqual(routes(5, 20), 355)
+
     def test_conservation(self):
         rng = Random(66)
         for _ in range(10000):
             buf, cap, bond, seizure, fine, fees = (rng.randrange(10**9) for _ in range(6))
             claims = {k: rng.randrange(10**9) for k in range(5)}
             paid, residual, b, p, short = settle(buf, cap, bond, claims, seizure, fine, fees)
+            self.assertLessEqual(buf - b, max(sum(paid.values()), seizure))
             self.assertEqual(sum(paid.values()) + residual + b + p, buf + bond)
             self.assertEqual(sum(paid.values()), min(sum(claims.values()), min(buf, cap) + bond))
             self.assertEqual(sum(paid.values()) + short, sum(claims.values()))
