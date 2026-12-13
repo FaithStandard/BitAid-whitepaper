@@ -68,8 +68,24 @@ def scaled_floor(v, n, penalty):
     return max(penalty, (4 * v + quorum - 1) // quorum)
 
 
-def released(final, appeal_open, unpaid):
-    return final and not appeal_open and not unpaid
+def released(final, appeal_open, unpaid, draw):
+    return (final and not appeal_open and not unpaid
+            and draw in ("passed_over", "automatic_review_complete"))
+
+
+def effective(roster, signed_roster, complete):
+    return bool(roster) and roster == signed_roster and complete
+
+
+def resume(votes, height, deadline, funded):
+    if height < deadline:
+        return votes, "same_draw", False
+    return votes, "fresh_draw" if funded else "await_funding", True
+
+
+def recovery(fees, lapsed, confirmed):
+    # Fully funded seizure. Lapse is per payment, not per successor.
+    return (fees, 0 if lapsed else 3 * fees) if confirmed else (0, 0)
 
 
 def eligible(layers, retired, punitive=False):
@@ -150,9 +166,31 @@ class Indemnity(unittest.TestCase):
             self.assertFalse(seat_capital([panel[0], row, panel[2]], 10, 5, 50))
 
     def test_release(self):
-        self.assertTrue(released(True, False, False))
-        for args in [(False, False, False), (True, True, False), (True, False, True)]:
-            self.assertFalse(released(*args))
+        for draw in ("passed_over", "automatic_review_complete"):
+            self.assertTrue(released(True, False, False, draw))
+            for args in [(False, False, False), (True, True, False), (True, False, True)]:
+                self.assertFalse(released(*args, draw))
+
+    def test_unappealed_ruling(self):
+        for draw in ("pending", "selected", "expanded", "unknown"):
+            self.assertFalse(released(True, False, False, draw))
+
+    def test_roster_gate(self):
+        self.assertFalse(effective((), (), True))
+        self.assertFalse(effective(("a", "b"), ("a", "c"), True))
+        self.assertFalse(effective(("a", "b"), ("a", "b"), False))
+        self.assertTrue(effective(("a", "b"), ("a", "b"), True))
+
+    def test_flag_expiry(self):
+        votes = (True, False, None)
+        self.assertEqual(resume(votes, 99, 100, True), (votes, "same_draw", False))
+        self.assertEqual(resume(votes, 100, 100, False), (votes, "await_funding", True))
+        self.assertEqual(resume(votes, 120, 100, True), (votes, "fresh_draw", True))
+
+    def test_payer_premium(self):
+        self.assertEqual(recovery(3, True, True), (3, 0))
+        self.assertEqual(recovery(27, False, True), (27, 81))
+        self.assertEqual(recovery(3, False, False), (0, 0))
 
     def test_scaling_comparator(self):
         self.assertEqual(scaled_floor(100*BTC, 30, 0), 20*BTC)
