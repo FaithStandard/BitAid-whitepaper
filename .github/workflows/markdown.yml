@@ -1,0 +1,35 @@
+name: Refresh Markdown
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['**/*.html', 'tools/build_markdown.py', 'tools/requirements.txt', '.github/workflows/markdown.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-markdown
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/requirements.txt
+      - run: python tools/build_markdown.py
+      - name: Publish changed reading copies
+        run: |
+          git add -- ai llms.txt llms-full.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Markdown from published HTML"
+          git push origin HEAD:main
