@@ -33,6 +33,19 @@ All three main documents are version 6.0.
 
 Each page is self-contained: one HTML file with its figures inline. The site is served as-is, with no build step.
 
+## Markdown for readers and AI tools
+
+The [document index](https://bitaid-whitepaper.pages.dev/llms.txt) links to the six reading copies, the specification by section and the [combined Markdown](https://bitaid-whitepaper.pages.dev/llms-full.txt). Each page links to its own file. Figures and the interactive graph link back to the HTML. The HTML remains authoritative.
+
+Edit the HTML. To preview the static copies locally, use Python 3.9 or later in a virtual environment and run
+
+```sh
+python -m pip install -r tools/requirements.txt
+python tools/build_markdown.py
+```
+
+After an HTML change reaches main, the Refresh Markdown workflow updates `ai/`, `llms.txt` and `llms-full.txt` in a separate commit. It needs permission to push those changes to main. If branch protection requires a pull request, include regenerated copies in the source PR. The workflow never force-pushes.
+
 ## The prototype
 
 A working prototype of the protocol in Rust lives at **[FaithStandard/Bitaid-prototype](https://github.com/FaithStandard/Bitaid-prototype)**. It runs the whole network — callers, responders, archivists, the oracle pool and arbitrators — over Tor between a PC, a phone and a tablet, on regtest and on signet. Its test results are recorded in Specification Appendix B.9.
