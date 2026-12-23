@@ -162,7 +162,7 @@ The protocol is calibrated for commercially-motivated adversaries : opportunisti
 
 - **Attack:** Attacker controls caller + responders + complicit arbitrators to manufacture a fake incident and extract funds from the escrow through apparently legitimate arbitration.
 - **Primary defence — Automatic retroactive detection:** 40% dissent → flag for urgent re-review. Staged review (scaled under §10.3, at least 80% and at least 24 matching fault votes) for confirmed fabrication. All stakes in chain forfeited. Apply the case-specific §12 priorities.
-- **Secondary defence — Passive statistical detection:** Each closed case is drawn for review with probability R (5%+, by value); 40% dissent → flag; at least 80% and 24 matching fault votes. No individual submitter needed. Detection compounds: 79% after 30 fake cases.
+- **Secondary defence — Passive statistical detection:** Each closed case is drawn for review with probability R (2.5%+ at launch, by value); 40% dissent → flag; at least 80% and 24 matching fault votes. No individual submitter needed. Detection compounds: 53% after 30 fake cases.
 - **Residual / limit — Time becomes attacker’s liability:** Each fake case may later be reviewed via calibration injection. The farm cannot predict which cases or when. Forfeiture pool grows with operation size. Patience flips into vulnerability.
 
 <a id="c4.6-10.4-10.5-appeal-inflation-dos-by-escalation"></a>

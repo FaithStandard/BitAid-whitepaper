@@ -128,12 +128,12 @@ Chunk size at 256 KB provides standard-definition footage intervals.
 | Loser-pays forfeiture | One tier-1 panel fee, pre-signed by every attendee | per ruling against its ballot | §9 | Repays a right dissenter; prices a pair that forces a ruling |
 | Ballot weight cap | No ballot above the sum of all others | per attending vote | §9 | A lone attendee is exempt |
 | Funder delay charge | One panel fee per signing responder | per cleared funder escalation | §10.3 | Escalating to hold a rival’s bond costs the escalator |
-| Review sampling rate (undisputed) | 5% / 10% / 20% / 40% (provisional) | per closed case | §10.3 | Case value ≤0.01 / ≤0.1 / ≤1 / >1 BTC; block-hash seeded; P(review ≥1 of n) = 1 − (1 − R)^n |
+| Review sampling rate (undisputed) | 2.5% / 5% / 10% / 40% at launch; reference 5% / 10% / 20% / 40% (provisional) | per closed case | §10.3 | Case value ≤0.01 / ≤0.1 / ≤1 / >1 BTC; block-hash seeded; P(review ≥1 of n) = 1 − (1 − R)^n |
 | All forfeiture: payout order | Restitution, vindicated dissenters, unpaid panel fees, retention, residual | in that order | §12 | Panel never enriched beyond normal per-case fee |
 | Caller misuse remainder | Attending responders | pro-rata by merit weight | §12 | Compensation for wasted presence on false alert |
 | Responder misuse remainder | Harmed party | caller / competing responder / split | §12 | Arbitration verdict specifies recipient; no victim → dispute fund |
 | Retroactive chain fraud remainder | Retention of the cases’ evidence, excess to honest parties | up to 20 years | §12 | Paid from the case’s seizure output (pool + archivists) |
-| Overturned verdict | Restitution first | harmed party to the case | §12 | Apply §12 to seized arbitrator bonds. The qualifying flagger receives only the final residual. |
+| Overturned verdict | Restitution first | harmed party to the case | §12 | Apply §12 to seized arbitrator bonds. A qualifying flagger recovers its cost and at most one stake (§10.3). |
 | Archival failure remainder | Replacement slot costs → replacement node | from the case’s seizure output | §12 | Directly funds replacement node onboarding first |
 | Malicious content remainder | Retention of the case’s evidence, excess to harmed parties | up to 20 years | §12 | Paid from the case’s seizure output (pool + archivists) |
 | Sponsorship cascade | Sponsor’s buffer pays as the invitee’s forfeiture would | restitution first | §12 | Sponsor’s capital covers the misuse their invitees commit |

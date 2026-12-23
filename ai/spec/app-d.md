@@ -76,11 +76,11 @@ Interactive graph
   },
   {
    "@id": "pool",
-   "name": "Flagger residual",
+   "name": "Flagger reward",
    "layer": "economic",
    "section": "Spec §10.3",
    "centrality": "medium",
-   "description": "Confirmed private flag receives the §12 residual."
+   "description": "A confirmed flag on an error of direction recovers its cost and earns up to one stake (§12)."
   },
   {
    "@id": "fee",
@@ -368,7 +368,7 @@ Interactive graph
    "layer": "arbitration",
    "section": "Spec §10.3",
    "centrality": "medium",
-   "description": "Every closed case, disputed or not, is drawn for independent review with probability R (5% at genesis, rising with case value), seeded by a block hash after close. Detection compounds: 1 − (1 − R)^n, 79% after 30 fraudulent cases at R = 5%."
+   "description": "Every closed case, disputed or not, is drawn for independent review with probability R (2.5% at launch, rising with case value), seeded by a block hash after close. Detection compounds: 1 − (1 − R)^n, 53% after 30 fraudulent cases at R = 2.5%."
   },
   {
    "@id": "restit",
@@ -478,7 +478,7 @@ Interactive graph
    "source": "forf",
    "target": "pool",
    "type": "funds",
-   "note": "Seized bonds fund the flagger residual"
+   "note": "Seized bonds fund the flagger’s reward"
   },
   {
    "source": "forf",
@@ -928,7 +928,7 @@ Interactive graph
    "source": "pool",
    "target": "arbiter",
    "type": "funds",
-   "note": "residual to the eligible flagger under §12; sampled reviews are an unpaid duty"
+   "note": "cost and up to one stake to the eligible flagger under §12; sampled reviews are an unpaid duty"
   },
   {
    "source": "forf",
@@ -1018,7 +1018,7 @@ Interactive graph
    "source": "prob",
    "target": "pool",
    "type": "triggers",
-   "note": "Probationer flags send cases to the review pool; only separately funded confirmed flags earn a residual. §10.3, §12"
+   "note": "Probationer flags send cases to the review pool; only separately funded confirmed flags earn a reward. §10.3, §12"
   },
   {
    "source": "retrieval",
