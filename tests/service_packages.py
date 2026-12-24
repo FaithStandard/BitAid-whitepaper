@@ -37,6 +37,18 @@ def settle(sources, earned):
     return left
 
 
+def check_codes(codes):
+    """Known codes in increasing order. 09 never beside 01 or 02 for the same people."""
+    if list(codes) != sorted(set(codes)) or any(c not in range(1, 10) for c in codes):
+        raise ValueError
+    if 9 in codes and {1, 2} & set(codes):
+        raise ValueError
+
+
+def layer_covers(share_bps, good_faith, max_share_bps, max_good_faith):
+    return share_bps <= max_share_bps and good_faith <= max_good_faith
+
+
 class Packages(unittest.TestCase):
     def test_farm(self):
         self.assertEqual(split(100000, {4: 5000, 7: 5000}), {4: 50000, 7: 50000})
@@ -63,6 +75,18 @@ class Packages(unittest.TestCase):
         self.assertEqual(split(2, {1: 70, 3: 20, 6: 10}), {1: 2, 3: 0, 6: 0})
         for total in range(1001):
             self.assertEqual(sum(split(total, {1: 3, 2: 2, 4: 7}).values()), total)
+
+    def test_witness_package(self):
+        check_codes([3, 9])
+        check_codes([1, 2, 3])
+        for bad in ([1, 9], [2, 9], [1, 3, 9], [10], [3, 3], [9, 3]):
+            with self.assertRaises(ValueError):
+                check_codes(bad)
+
+    def test_insurer_limits(self):
+        self.assertTrue(layer_covers(2500, 0, 2500, 0))
+        self.assertFalse(layer_covers(5000, 0, 0, 100))
+        self.assertFalse(layer_covers(0, 50, 5000, 25))
 
 
 if __name__ == "__main__":

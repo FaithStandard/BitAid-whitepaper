@@ -28,6 +28,36 @@ def valuation(values, quorum):
     return (v[(len(v)-1)//2] + v[len(v)//2]) // 2
 
 
+def package01(pot, share_bps):
+    """Protection and apprehension parts. Apprehension never exceeds half."""
+    if not 0 <= share_bps <= 5000:
+        raise ValueError
+    a = Fraction(pot * share_bps, 10000)
+    return pot - a, a
+
+
+TIERS = {None: Fraction(0), "id": Fraction(1, 10),
+         "restraint": Fraction(1, 2), "transfer": Fraction(1)}
+
+
+def apprehension(a, tier=None, paid_wait=0, attempt=False, good_faith=0,
+                 killed=False, released=False):
+    """Returns (identifiers, apprehenders, monitors, returned to sources)."""
+    if killed and tier not in (None, "id"):
+        raise ValueError
+    ident = a * TIERS["id"] if tier == "id" else Fraction(0)
+    monitors = Fraction(0)
+    if tier == "transfer":
+        caught, monitors = a * Fraction(67, 100), a * Fraction(33, 100) * paid_wait
+    elif tier == "restraint":
+        caught = a * TIERS["restraint"]
+    elif attempt and not killed and not released:
+        caught = a * (TIERS["restraint"] - TIERS[tier]) * Fraction(good_faith, 100)
+    else:
+        caught = Fraction(0)
+    return ident, caught, monitors, a - ident - caught - monitors
+
+
 class Ballot(unittest.TestCase):
     def test_unnamed_person(self):
         excellent = grade(True, linked=True, distinguishing=True, reliable=True)
@@ -62,6 +92,29 @@ class Ballot(unittest.TestCase):
         self.assertEqual(valuation([3, 10, 4], 2), 4)
         self.assertEqual(valuation([8, 2, 5, 6], 3), 5)
         self.assertIsNone(valuation([2], 2))
+
+    def test_apprehension_share(self):
+        self.assertEqual(package01(600000, 5000), (300000, 300000))
+        self.assertEqual(package01(600000, 0), (600000, 0))
+        with self.assertRaises(ValueError):
+            package01(600000, 5001)
+
+    def test_apprehension_example_table(self):
+        a = 300000
+        self.assertEqual(apprehension(a, good_faith=50), (0, 0, 0, 300000))
+        self.assertEqual(apprehension(a, attempt=True, good_faith=50), (0, 75000, 0, 225000))
+        self.assertEqual(apprehension(a, "id"), (30000, 0, 0, 270000))
+        self.assertEqual(apprehension(a, "restraint"), (0, 150000, 0, 150000))
+        self.assertEqual(apprehension(a, "transfer", Fraction(1, 2)), (0, 201000, 49500, 49500))
+        self.assertEqual(apprehension(a, "transfer", 1), (0, 201000, 99000, 0))
+
+    def test_trying_never_beats_succeeding(self):
+        for gf in range(101):
+            for tier in (None, "id"):
+                paid = 1000 - apprehension(1000, tier, attempt=True, good_faith=gf)[3]
+                self.assertLessEqual(paid, 500)
+        self.assertEqual(apprehension(1000, attempt=True, good_faith=100, released=True)[3], 1000)
+        self.assertEqual(apprehension(1000, attempt=True, good_faith=100, killed=True)[3], 1000)
 
 
 if __name__ == "__main__":
