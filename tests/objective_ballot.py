@@ -28,12 +28,15 @@ def valuation(values, quorum):
     return (v[(len(v)-1)//2] + v[len(v)//2]) // 2
 
 
-def package01(pot, share_bps, aggressor=True):
-    """Protection and apprehension parts of the reward, never of the bounty."""
-    if not 0 <= share_bps <= 5000:
+def package01(pot, share_bps, aggressor="proven"):
+    """(protection, apprehension) parts of the reward, never of the bounty.
+
+    aggressor: "proven", "none" (shown by evidence) or "uncertain". Only "none" gives
+    the whole reward to protection."""
+    if not 0 <= share_bps <= 5000 or aggressor not in ("proven", "none", "uncertain"):
         raise ValueError
-    if not aggressor:
-        return pot, Fraction(0)
+    if aggressor == "none":
+        return Fraction(pot), Fraction(0)
     a = Fraction(pot * share_bps, 10000)
     return pot - a, a
 
@@ -43,21 +46,37 @@ TIERS = {None: Fraction(0), "id": Fraction(1, 10),
 
 
 def apprehension(a, tier=None, paid_wait=0, attempt=False, good_faith=0,
-                 killed=False, released=False):
-    """Returns (identifiers, apprehenders, monitors, returned to sources)."""
-    if killed and tier not in (None, "id"):
+                 killed=False, released=False, aggressor="proven", signed=True):
+    """One aggressor. (identifiers, apprehenders, monitors, returned to sources)."""
+    if tier not in TIERS or not 0 <= paid_wait <= 1 or not 0 <= good_faith <= 100:
+        raise ValueError
+    # responders releasing him or his death exclude any tier above identification
+    if (killed or released) and tier not in (None, "id"):
+        raise ValueError
+    if aggressor != "proven" and (tier or attempt):
         raise ValueError
     ident = a * TIERS["id"] if tier == "id" else Fraction(0)
-    monitors = Fraction(0)
+    caught = monitors = Fraction(0)
     if tier == "transfer":
         caught, monitors = a * Fraction(67, 100), a * Fraction(33, 100) * paid_wait
     elif tier == "restraint":
         caught = a * TIERS["restraint"]
-    elif attempt and not killed and not released:
+    elif attempt and signed and not killed and not released:
         caught = a * (TIERS["restraint"] - TIERS[tier]) * Fraction(good_faith, 100)
-    else:
-        caught = Fraction(0)
     return ident, caught, monitors, a - ident - caught - monitors
+
+
+def monitoring(intervals):
+    """Shares of the whole wait. Each interval: (duration, paid bonds, declared, undeclared).
+
+    Unpaid time is never handed to others. A wait of no length counts as whole."""
+    total = sum(x[0] for x in intervals)
+    out = {}
+    for length, paid, declared, _undeclared in intervals:
+        part = Fraction(length, total) if total else Fraction(1, len(intervals))
+        for bond in set(paid) if not declared else ():
+            out[bond] = out.get(bond, 0) + part / len(set(paid))
+    return out
 
 
 class Ballot(unittest.TestCase):
@@ -98,7 +117,7 @@ class Ballot(unittest.TestCase):
     def test_apprehension_share(self):
         self.assertEqual(package01(600000, 5000), (300000, 300000))
         self.assertEqual(package01(600000, 0), (600000, 0))
-        self.assertEqual(package01(600000, 5000, aggressor=False), (600000, 0))
+        self.assertEqual(package01(600000, 5000, "none"), (600000, 0))
         with self.assertRaises(ValueError):
             package01(600000, 5001)
 
@@ -110,6 +129,37 @@ class Ballot(unittest.TestCase):
         self.assertEqual(apprehension(a, "restraint"), (0, 150000, 0, 150000))
         self.assertEqual(apprehension(a, "transfer", Fraction(1, 2)), (0, 201000, 49500, 49500))
         self.assertEqual(apprehension(a, "transfer", 1), (0, 201000, 99000, 0))
+
+    def test_uncertain_aggressor_moves_nothing(self):
+        self.assertEqual(package01(600000, 5000, "uncertain"), (300000, 300000))
+        self.assertEqual(apprehension(300000, aggressor="uncertain")[3], 300000)
+        with self.assertRaises(ValueError):
+            apprehension(300000, "restraint", aggressor="uncertain")
+
+    def test_contradictory_states_are_refused(self):
+        for bad in (dict(tier="restraint", released=True),
+                    dict(tier="transfer", paid_wait=1, released=True),
+                    dict(tier="transfer", paid_wait=2), dict(tier="transfer", paid_wait=-1),
+                    dict(tier="restraint", killed=True), dict(attempt=True, good_faith=101)):
+            with self.assertRaises(ValueError):
+                apprehension(300000, **bad)
+        self.assertEqual(apprehension(300000, "id", released=True), (30000, 0, 0, 270000))
+
+    def test_unsigned_case_pays_no_failed_attempt(self):
+        self.assertEqual(apprehension(300000, attempt=True, good_faith=50, signed=False)[3], 300000)
+
+    def test_monitoring(self):
+        third = Fraction(1, 3)
+        self.assertEqual(monitoring([(1, ["a"], False, False), (2, ["b"], False, False)]),
+                         {"a": third, "b": 2 * third})
+        # an undeclared camera never lowers pay, and alone it pays nobody
+        self.assertEqual(monitoring([(5, ["a"], False, True)]), {"a": 1})
+        self.assertEqual(monitoring([(5, [], False, True)]), {})
+        # a declared one covers its time unpaid
+        self.assertEqual(monitoring([(1, ["a"], True, False), (1, ["a"], False, False)]),
+                         {"a": Fraction(1, 2)})
+        self.assertEqual(monitoring([(0, ["a", "b"], False, False)]),
+                         {"a": Fraction(1, 2), "b": Fraction(1, 2)})
 
     def test_trying_never_beats_succeeding(self):
         for gf in range(101):
