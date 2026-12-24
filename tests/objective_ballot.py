@@ -28,10 +28,12 @@ def valuation(values, quorum):
     return (v[(len(v)-1)//2] + v[len(v)//2]) // 2
 
 
-def package01(pot, share_bps):
-    """Protection and apprehension parts. Apprehension never exceeds half."""
+def package01(pot, share_bps, aggressor=True):
+    """Protection and apprehension parts of the reward, never of the bounty."""
     if not 0 <= share_bps <= 5000:
         raise ValueError
+    if not aggressor:
+        return pot, Fraction(0)
     a = Fraction(pot * share_bps, 10000)
     return pot - a, a
 
@@ -96,6 +98,7 @@ class Ballot(unittest.TestCase):
     def test_apprehension_share(self):
         self.assertEqual(package01(600000, 5000), (300000, 300000))
         self.assertEqual(package01(600000, 0), (600000, 0))
+        self.assertEqual(package01(600000, 5000, aggressor=False), (600000, 0))
         with self.assertRaises(ValueError):
             package01(600000, 5001)
 
