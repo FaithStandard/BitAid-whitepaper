@@ -69,7 +69,10 @@ def apprehension(a, tier=None, paid_wait=0, attempt=False, good_faith=0,
 def monitoring(intervals):
     """Shares of the whole wait. Each interval: (duration, paid bonds, declared, undeclared).
 
-    Unpaid time is never handed to others. A wait of no length counts as whole."""
+    Refuses a wait with a moment nobody recorded: that is no transfer. Unpaid time is never
+    handed to others. A wait of no length counts as whole."""
+    if not intervals or any(x[0] < 0 or not (x[1] or x[2] or x[3]) for x in intervals):
+        raise ValueError("not continuous")
     total = sum(x[0] for x in intervals)
     out = {}
     for length, paid, declared, _undeclared in intervals:
@@ -77,6 +80,19 @@ def monitoring(intervals):
         for bond in set(paid) if not declared else ():
             out[bond] = out.get(bond, 0) + part / len(set(paid))
     return out
+
+
+def transfer(a, intervals):
+    """The 100% tier, only through a wait recorded without a gap."""
+    return apprehension(a, "transfer", sum(monitoring(intervals).values()))
+
+
+def package_of(began, change):
+    """Which alert pays an act. `change`: the first valid acceptance of a funded linked alert, or
+    None. `began` is None when no view, all of them together, settles the order."""
+    if change is None or began is None or began <= change:
+        return 9
+    return 1
 
 
 class Ballot(unittest.TestCase):
@@ -160,6 +176,18 @@ class Ballot(unittest.TestCase):
                          {"a": Fraction(1, 2)})
         self.assertEqual(monitoring([(0, ["a", "b"], False, False)]),
                          {"a": Fraction(1, 2), "b": Fraction(1, 2)})
+
+    def test_a_gap_is_no_transfer(self):
+        a = 300000
+        with self.assertRaises(ValueError):
+            transfer(a, [(1, ["a"], False, False), (1, [], False, False)])
+        self.assertEqual(transfer(a, [(1, ["a"], False, False), (1, [], False, True)]), (0, 201000, 49500, 49500))
+
+    def test_change_of_alert(self):
+        self.assertEqual(package_of(5, None), 9)    # nobody accepted the linked alert
+        self.assertEqual(package_of(5, 7), 9)       # begun before, even if it ended after
+        self.assertEqual(package_of(8, 7), 1)
+        self.assertEqual(package_of(None, 7), 9)    # the views do not settle it
 
     def test_trying_never_beats_succeeding(self):
         for gf in range(101):
