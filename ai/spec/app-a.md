@@ -109,6 +109,7 @@ Chunk size at 256 KB provides standard-definition footage intervals.
 | Proof window | 30 seconds | from the challenge | §7.1 | Long enough for a phone over Tor |
 | Ban after link abuse | 1 hour | per key | §7.1 | Refused, not slashed: link abuse leaves no proof a third party can check |
 | Signing delegate bond | > value of escrows signed for | per delegate | §3 | Stake above exposure applied to BCAEN signing delegates |
+| Apprehension share, package 01 | 0–50%, default 50% (provisional) | of the package reward | §3.6, §11.4.1 | Never above protection. Tiers of 10%, 50% and 100%; a completed transfer splits 67/33 |
 | Outcome buckets per split | 10% steps (≤3 signing responders), 20% steps (4–5) | per continuous split | §3 | At most 5 signing responders in the default layout; larger offers use sliced pots ([§11.11](https://bitaid-whitepaper.pages.dev/ai/bitaid_v6_specification.md#s11-11)) with up to 10 seats by default, 12 on the caller’s request; see [Appendix B.6](https://bitaid-whitepaper.pages.dev/ai/bitaid_v6_specification.md#b-6) |
 | Re-entry lock after forfeiture | 30 | days | §10.2 | After bond forfeiture before re-registration |
 | Bond withdrawal delay | 90 | days | §10.8 | From last case close; extended by active retroactive review |
