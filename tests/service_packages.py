@@ -45,6 +45,12 @@ def check_codes(codes):
         raise ValueError
 
 
+def check_share(codes, share_bps):
+    """Only package 01 has an apprehension share."""
+    if not 0 <= share_bps <= 5000 or (share_bps and 1 not in codes):
+        raise ValueError
+
+
 def layer_covers(share_bps, good_faith, max_share_bps, max_good_faith):
     return share_bps <= max_share_bps and good_faith <= max_good_faith
 
@@ -82,6 +88,13 @@ class Packages(unittest.TestCase):
         for bad in ([1, 9], [2, 9], [1, 3, 9], [10], [3, 3], [9, 3]):
             with self.assertRaises(ValueError):
                 check_codes(bad)
+
+    def test_share_needs_package_01(self):
+        check_share([1, 3], 5000)
+        check_share([3, 9], 0)
+        for codes, share in (([9], 1), ([3], 5000), ([1], 5001)):
+            with self.assertRaises(ValueError):
+                check_share(codes, share)
 
     def test_insurer_limits(self):
         self.assertTrue(layer_covers(2500, 0, 2500, 0))

@@ -66,19 +66,32 @@ def apprehension(a, tier=None, paid_wait=0, attempt=False, good_faith=0,
     return ident, caught, monitors, a - ident - caught - monitors
 
 
-def monitoring(intervals):
-    """Shares of the whole wait. Each interval: (duration, paid bonds, declared, undeclared).
+MAX_WAIT = 6 * 3600  # seconds of recorded wait, not blocks between uploads
 
-    Refuses a wait with a moment nobody recorded: that is no transfer. Unpaid time is never
-    handed to others. A wait of no length counts as whole."""
+
+def monitoring(intervals):
+    """Shares of the whole wait. Each interval: (seconds, views, declared, undeclared), where
+    views maps a paid bond to (restrained him, when its unbroken view began).
+
+    One paid view per moment: the restrainers' own, else the oldest unbroken one. Refuses a
+    moment nobody recorded and a wait over the limit. Unpaid time is never handed to others.
+    A wait of no length counts as whole."""
     if not intervals or any(x[0] < 0 or not (x[1] or x[2] or x[3]) for x in intervals):
         raise ValueError("not continuous")
     total = sum(x[0] for x in intervals)
+    if total > MAX_WAIT:
+        raise ValueError("too long")
     out = {}
-    for length, paid, declared, _undeclared in intervals:
+    for length, views, declared, _undeclared in intervals:
+        if declared or not views:
+            continue
+        paid = [b for b, (restrained, _) in views.items() if restrained]
+        if not paid:
+            oldest = min(began for _, began in views.values())
+            paid = [b for b, (_, began) in views.items() if began == oldest]
         part = Fraction(length, total) if total else Fraction(1, len(intervals))
-        for bond in set(paid) if not declared else ():
-            out[bond] = out.get(bond, 0) + part / len(set(paid))
+        for bond in paid:
+            out[bond] = out.get(bond, 0) + part / len(paid)
     return out
 
 
@@ -87,10 +100,11 @@ def transfer(a, intervals):
     return apprehension(a, "transfer", sum(monitoring(intervals).values()))
 
 
-def package_of(began, change):
-    """Which alert pays an act. `change`: the first valid acceptance of a funded linked alert, or
-    None. `began` is None when no view, all of them together, settles the order."""
-    if change is None or began is None or began <= change:
+def package_of(began, accepted):
+    """Which alert pays an act. `accepted`: moments of the valid acceptances of a funded linked
+    alert. The change is the first of them, not the block that later anchors it. `began` is None
+    when all the views together do not settle the order."""
+    if not accepted or began is None or began <= min(accepted):
         return 9
     return 1
 
@@ -166,28 +180,44 @@ class Ballot(unittest.TestCase):
 
     def test_monitoring(self):
         third = Fraction(1, 3)
-        self.assertEqual(monitoring([(1, ["a"], False, False), (2, ["b"], False, False)]),
-                         {"a": third, "b": 2 * third})
+        a, b = {"a": (False, 0)}, {"b": (False, 1)}
+        self.assertEqual(monitoring([(1, a, False, False), (2, b, False, False)]), {"a": third, "b": 2 * third})
         # an undeclared camera never lowers pay, and alone it pays nobody
-        self.assertEqual(monitoring([(5, ["a"], False, True)]), {"a": 1})
-        self.assertEqual(monitoring([(5, [], False, True)]), {})
+        self.assertEqual(monitoring([(5, a, False, True)]), {"a": 1})
+        self.assertEqual(monitoring([(5, {}, False, True)]), {})
         # a declared one covers its time unpaid
-        self.assertEqual(monitoring([(1, ["a"], True, False), (1, ["a"], False, False)]),
-                         {"a": Fraction(1, 2)})
-        self.assertEqual(monitoring([(0, ["a", "b"], False, False)]),
+        self.assertEqual(monitoring([(1, a, True, False), (1, a, False, False)]), {"a": Fraction(1, 2)})
+        # those who began together share; instant custody counts as the whole wait
+        self.assertEqual(monitoring([(0, {"a": (False, 0), "b": (False, 0)}, False, False)]),
                          {"a": Fraction(1, 2), "b": Fraction(1, 2)})
+
+    def test_a_late_camera_takes_nothing(self):
+        # the restrainer films; a bystander who comes later earns no part of it
+        r, late = ("r", (True, 0)), ("late", (False, 600))
+        self.assertEqual(monitoring([(600, dict([r]), False, False), (600, dict([r, late]), False, False)]), {"r": 1})
+        # and takes over from the moment the restrainer's camera dies
+        self.assertEqual(monitoring([(600, dict([r, late]), False, False), (600, dict([late]), False, False)]),
+                         {"r": Fraction(1, 2), "late": Fraction(1, 2)})
+        # without a restrainer's view, the oldest unbroken one is paid
+        self.assertEqual(monitoring([(9, {"x": (False, 5), "y": (False, 3)}, False, False)]), {"y": 1})
+
+    def test_the_wait_is_measured_by_the_recording(self):
+        v = {"a": (True, 0)}
+        self.assertEqual(monitoring([(MAX_WAIT, v, False, False)]), {"a": 1})
+        with self.assertRaises(ValueError):
+            monitoring([(MAX_WAIT + 1, v, False, False)])
 
     def test_a_gap_is_no_transfer(self):
         a = 300000
         with self.assertRaises(ValueError):
-            transfer(a, [(1, ["a"], False, False), (1, [], False, False)])
-        self.assertEqual(transfer(a, [(1, ["a"], False, False), (1, [], False, True)]), (0, 201000, 49500, 49500))
+            transfer(a, [(1, {"a": (True, 0)}, False, False), (1, {}, False, False)])
+        self.assertEqual(transfer(a, [(1, {"a": (True, 0)}, False, False), (1, {}, False, True)]), (0, 201000, 49500, 49500))
 
     def test_change_of_alert(self):
-        self.assertEqual(package_of(5, None), 9)    # nobody accepted the linked alert
-        self.assertEqual(package_of(5, 7), 9)       # begun before, even if it ended after
-        self.assertEqual(package_of(8, 7), 1)
-        self.assertEqual(package_of(None, 7), 9)    # the views do not settle it
+        self.assertEqual(package_of(5, []), 9)    # nobody accepted the linked alert
+        self.assertEqual(package_of(5, [7, 9]), 9)       # begun before, even if it ended after
+        self.assertEqual(package_of(8, [9, 7]), 1)
+        self.assertEqual(package_of(None, [7]), 9)    # the views do not settle it
 
     def test_trying_never_beats_succeeding(self):
         for gf in range(101):
