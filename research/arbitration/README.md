@@ -1,0 +1,73 @@
+# Bitaid trust boundaries in Lean
+
+## What can a single signer verify?
+
+For one funding outpoint, a signer records a terminal spend decision and may separately certify a finding that the caller side did not complete the required signing procedure. The finding alone cannot spend funds. The log can still authorize a matching unsigned-case payout after certification. Eligibility, matching the payout to the evidence and deciding whether to certify are upstream responsibilities.
+
+[Settlement.lean](Settlement.lean) models the local recording policy in [stall_live.rs](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-node/src/stall_live.rs#L909-L940) on the prototype integration branch. It assumes exact identifiers, serialized requests, a consistent starting state and durable storage with no rollback. A request can be refused, accepted or repeated. Over any finite sequence, the recorded spend and certificate persist. Once a certificate is recorded no incident may follow. An incident also excludes a subsequent certificate. Stall plans with identical transaction IDs but different plan identifiers are distinct. Nine executable examples check the abstract transition function.
+
+[Trust.lean](Trust.lean) applies [Factoring Trust's characterization_cohesive](https://github.com/Cyphrme/factoring-trust/blob/6d4a9286c5654efc96dae335b502561681cbed73/Core/Foundation/Characterization.lean#L701-L710) to this record. Growth means any finite sequence of these operations. The commitment is the full two-field state. The library's oracle stratum allows all predicates, so it places no computational restriction on a verifier. It has no connection to Bitaid's oracle pool.
+
+| Claim | Result in this model |
+|---|---|
+| This signer recorded this precise spend decision | Enduring verification follows from persistence. |
+| This signer has no spend on record | True initially, falsified by an accepted signature request. |
+| No other signer has privately signed | Undetermined when the same local record is compatible with either value of the hidden context bit. |
+
+The third result assumes both contexts are possible. It does not show that they occur in a live deployment. None of these proofs verifies the Rust implementation, a Bitcoin commitment, concurrent processes, crash recovery, global quorum agreement, chain completeness or the truth of a physical event. The next correspondence check should compare acceptance and refusal traces with the pinned Rust revision, including interrupted requests and restarts. A local invariant alone cannot justify releasing funds.
+
+## Arbitration study
+
+27 December 2026 · Research note for FaithStandard, Claude and Neon
+Source: FaithStandard/BitAid-whitepaper, main, bitaid_v6_specification.html, Git blob a2a9e8156485a4e90dd9d9c48b3c716996cccbb7. Line references below apply to this snapshot. No normative edits.
+
+## What survives without assumptions about ideology?
+
+A registry majority, a blocking group and enough votes to expel a particular arbitrator are three different things. A vote against correction by more than one third of the scheduled panel can prevent a two-thirds overturn. A 46–44 majority in a full review falls short of both 60 for reversal and 72 for the expulsion tally. At exactly 45–45 it also takes just one more vote to form a majority, but 15 more to reverse.
+
+The §12 remedy at line 1401 follows individual votes on the particular case. Expulsion also requires a qualifying prior event. A first directional reversal can cost the case unit, and a released unit may leave recourse against the entry bond. So neither the 80% bar nor the 24-vote floor protects every satoshi until expulsion. The model captures necessary conditions for this one expulsion path. It makes no system-wide custody or implementation claim.
+
+### Admission, growth and turnover
+
+Let n be initial membership and k supporters of one position. Let g be net new seats, t replacements, w admissions won by that group and d supporters who depart. With fixed individual positions and all vacancies refilled, the final share is (k+w−d)/(n+g). The exact strict-majority test is 2(k+w) > n+g+2d. With no turnover, a group starting at or below half and winning at most half the openings cannot become a strict majority. This holds over any number of years aggregated. With turnover, 49 of 100 can become 51 of 100 if two nonmembers of that group leave and its candidates win both replacements. Nobody needs to change beliefs.
+
+Line 635 opens max(1, floor(0.0006 × active seats)) per 1,008 qualifying blocks plus one such batch every 52,560 blocks. Under continuous qualifying demand, immediate fills, no exits and a starting pool of 50, there are 52 demand windows plus one annual opening. That is 103 seats, a 106% increase. An initially absent group needs 52 of those 53 openings for a strict majority. This is a capacity illustration. It assumes every window qualifies and counts seats before probation, labor and case-specific filters. No applicant success rate is assumed. The quoted roughly 3% annual growth rate describes large pools. The one-seat minimum dominates small ones. Line 695 still quotes 432 blocks.
+
+Exam performance is evidence about behavior. If two people give identical observed answers and have different intentions, a deterministic classifier of those observations alone cannot always classify intentions correctly. This conditional theorem is silent about whether such a pair exists or how often imitation succeeds. The model assumes neither ideological conversion nor widespread deception. A useful empirical test would freeze the canon, blind-score unseen cases by predicate, separate ambiguous evidence from disagreement about rules, and measure out-of-sample agreement over time. Do not infer hidden allegiance from that score. No 30-year forecast is needed for these results.
+
+## Review draw sensitivity
+
+E counts independent eligible reviewers after exclusions. K support the same alternative to the existing ruling. Under lines 663–668, at E ≥ 12 the schedule has B = min(90, floor(4E/5)) seats. Expulsion needs max(24, ceil(4B/5)) matching fault votes. Even unanimous support can meet this tally if and only if E ≥ 30. At E = 30 all 24 scheduled votes must match. Below 12, expansion waits, so the script declines to model a final tally.
+
+The Python check counts exact permutations by grouping supporters into the preliminary three, remaining first round, second round, third round and undrawn seats. It includes early stopping. Each placement of the K supporters among E positions has equal weight. Assume all votes valid, a single binary disagreement, no other pay dispute sustaining the review, uniform sampling without replacement and no replacements or eligibility changes. Figures condition on the review starting. They omit the prior strike and other remedies. The probabilities concern a matching tally, not a financial loss or an estimate of real-world capture.
+
+| E | K | Scheduled | Overturn | Expulsion tally |
+|---:|---:|---:|---:|---:|
+| 28 | 16 | 22 | 3.3367% | 0% |
+| 28 | 16 | 28, alternative launch rule | 0% | 0% |
+| 28 | 28 | 22 | 100% | 0% |
+| 28 | 28 | 28, alternative launch rule | 100% | 100% |
+| 197 | 102 | 90 | 0.00976049% | 1.31271 × 10⁻¹¹% |
+| 997 | 510 | 90 | 0.130004% | 3.15901 × 10⁻⁷% |
+
+The last two rows each start with 51% of the registry supporting a reversal and exclude three original judges from the other side. The larger registry's sample is a smaller fraction of the population, so its tail can be larger. If the 51% instead defends the ruling, the other 95 of 197 have only a 0.000161867% chance of reversing it under these assumptions. The same mechanism that protects a sound ruling can preserve a mistaken one. This model cannot tell which is correct.
+
+## Findings against the original snapshot
+
+[PR #86](https://github.com/FaithStandard/BitAid-whitepaper/pull/86) addresses the first two findings. The comparisons above preserve both readings for reproducibility.
+
+1. Retire the whole-pool sentence at line 642 in favor of a single §10.3 schedule, including at launch. Explicitly acknowledge that with fewer than 30 eligible reviewers this path cannot expel anyone. If the whole-pool exception is intentional, specify the denominator, group sizes for 91–99 eligible members, recusals and transition instead. The table's whole-pool comparison assumes the same gates and ratios with B = E = 28.
+2. Replace the stale growth summary at line 695 with a reference to line 635. Label the 3% figure as large-pool, excluding turnover. Track new seats, replacements and newly qualified voters separately.
+3. Distinguish demonstrated calibration from latent intent at line 639. Keep the canon and live performance as separate measurements.
+
+## Reproduce
+
+Run from this directory with Lean 4.29.1 and Python 3.9 or later.
+
+    python check.py
+
+The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all three local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. Review.lean and Settlement.lean can also be checked separately with only Lean's standard library.
+
+Review.lean contains 15 named theorems and three examples. Settlement.lean adds four named results and nine examples. Trust.lean adds four named results. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
+
+Reference: [Factoring Trust](https://github.com/Cyphrme/factoring-trust).
