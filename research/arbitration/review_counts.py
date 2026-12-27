@@ -13,8 +13,9 @@ def groups(e, whole=False):
     b = e if whole else min(90, 4*e//5)
     assert 12 <= e and b <= 90
     g = [(b-3)*w//87 for w in (27,30,30)]
-    for i in range(b-3-sum(g)):
-        g[i] += 1
+    for i, limit in enumerate((27,30,30)):
+        g[i] += min(limit-g[i], b-3-sum(g))
+    assert sum(g) == b-3
     return (3, *g)
 
 
@@ -63,6 +64,7 @@ def brute(e, k):
 def checks():
     for k in range(13):
         assert exact(12,k) == brute(12,k)
+    assert groups(28) == (3,7,6,6)
     assert groups(40) == (3,9,10,10)
     assert groups(113) == (3,27,30,30)
     for e in range(12,251):
