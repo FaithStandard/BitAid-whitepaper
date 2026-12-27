@@ -62,9 +62,13 @@ for(const line of fs.readFileSync('vectors.txt','utf8').trim().split(/\\r?\\n/))
 eq(q,256); eq(p,2250);
 console.log(q,'threshold pairs and',p,'deposit vectors matched before merging');
 // Diagnostic only. Show what happens if no other wallet output absorbs the refund.
-for (const merge of [0,1]){
-  const get = i => m.amount(80000,0,0,20,3999,i,merge);
-  console.log(merge?'after':'before','merge: wallet',get(1),'first host',get(2));
+for (const cap of [3999,500000]){
+  for (const merge of [0,1]){
+    const get = i => m.amount(20*cap+20,0,0,20,cap,i,merge);
+    console.log(merge?'after':'before','merge: wallet',get(1),'first host',get(2));
+    eq(get(1), merge ? 0 : 20);
+    eq(get(2), merge ? cap+20 : cap);
+  }
 }
 """
 
