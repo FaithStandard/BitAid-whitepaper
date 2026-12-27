@@ -40,7 +40,7 @@ def main():
                 raise SystemExit(f"Unexpected source bytes for {path}. Check revision and LF endings.")
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             (work / path).write_bytes(content)
-        modules = ("Review", "Settlement", "Trust", "Quorums", "Deposit", "Vectors")
+        modules = ("Review", "Settlement", "Trust", "Quorums", "Deposit", "Collateral", "Vectors")
         for name in modules:
             path = ROOT / (name + ".lean")
             (work / path.name).write_bytes(path.read_bytes())
