@@ -1,5 +1,7 @@
 # Bitaid trust boundaries in Lean
 
+Start with [the trust inventory and two open questions for draft #84](TRUST.md). The proofs cover selected protocol models. The comparison with Rust covers isolated functions on fixed inputs.
+
 ## What can a single signer verify?
 
 For one funding outpoint, a signer records a terminal spend decision and may separately certify a finding that the caller side did not complete the required signing procedure. The finding alone cannot spend funds. The log can still authorize a matching unsigned-case payout after certification. Eligibility, matching the payout to the evidence and deciding whether to certify are upstream responsibilities.
@@ -46,11 +48,11 @@ Two fallback spends also require exactly three of the same five archivists each.
 
 ## Comparing the helpers
 
-[compare.py](compare.py) extracts unmodified function bodies for preferred_threshold, ordinary_threshold, compute_source_draw, deposit_outs and merge_outputs from [Bitaid-prototype at a2df002](https://github.com/FaithStandard/Bitaid-prototype/tree/a2df002f63b093ad6cd1ba2a704265cbac4ca439). It uses distinct integer script identifiers and compiles the helpers to WebAssembly. Both fee requests use a single destination. [Vectors.lean](Vectors.lean) emits 720 insurance draw cases, 256 pool sizes and 2,250 combinations of deposit, fees, filled prefix and uniform cap. All draw amounts, unused returns, threshold pairs and pre-merge amounts matched. Skipped draws correspond to no transaction, represented by two zeros. This is finite differential testing. No full Rust node, Bitcoin scripts or regtest were involved.
+[compare.py](compare.py) extracts unmodified function bodies for preferred_threshold, ordinary_threshold, compute_source_draw, deposit_outs, merge_outputs and review scheduling from [Bitaid-prototype at a2df002](https://github.com/FaithStandard/Bitaid-prototype/tree/a2df002f63b093ad6cd1ba2a704265cbac4ca439). It uses distinct integer script identifiers and compiles the helpers to WebAssembly. Both fee requests use a single destination. [Vectors.lean](Vectors.lean) emits 1,001 review schedules (eligible counts 0–1,000), 720 insurance draw cases, 256 pool sizes and 2,250 combinations of deposit, fees, filled prefix and uniform cap. All schedules, draw amounts, unused returns, threshold pairs and pre-merge amounts matched. Skipped draws correspond to no transaction, represented by two zeros. This is finite differential testing. No full Rust node, Bitcoin scripts or regtest were involved.
 
-To reproduce the optional comparison, copy the exact LF files from the pinned prototype into a single directory: crates/bitaid-core/src/layer0.rs, crates/bitaid-core/src/stall.rs, crates/bitaid-core/src/payouts.rs and crates/bitaid-node/src/stall_live.rs. The runner verifies their hashes. Use Rust with the wasm32-unknown-unknown target, Node.js, Lean and Python. Tested with Rust 1.88.0 and Node 24.24.0.
+To reproduce the optional comparison, copy the exact LF files from the pinned prototype into a single directory: crates/bitaid-core/src/layer0.rs, crates/bitaid-core/src/stall.rs, crates/bitaid-core/src/payouts.rs, crates/bitaid-node/src/stall_live.rs and crates/bitaid-node/src/arb.rs. The runner verifies their hashes. Use Rust with the wasm32-unknown-unknown target, Node.js, Lean and Python. Tested with Rust 1.88.0 and Node 24.24.0.
 
-    python compare.py PATH_TO_FOUR_FILES
+    python compare.py PATH_TO_FIVE_FILES
 
 ## Arbitration study
 
@@ -75,11 +77,13 @@ Exam performance is evidence about behavior. If two people give identical observ
 
 E counts independent eligible reviewers after exclusions. K support the same alternative to the existing ruling. Under lines 663–668, at E ≥ 12 the schedule has B = min(90, floor(4E/5)) seats. Expulsion needs max(24, ceil(4B/5)) matching fault votes. Even unanimous support can meet this tally if and only if E ≥ 30. At E = 30 all 24 scheduled votes must match. Below 12, expansion waits, so the script declines to model a final tally.
 
+Correction for the scaled schedule at E = 28. Rust fills the earliest round with spare capacity before moving on. The 22 seats form rounds of 10, 6 and 6, with the preliminary three included in the first ten. The previous Python study used 9, 7 and 6, understating the overturn probability for K = 16 at 3.34%. The corrected result is 3.49%. The 197- and 997-eligible rows are unchanged. The differential test also compares Python from E = 12 onward. A schedule shape below the minimum does not authorize a draw.
+
 The Python check counts exact permutations by grouping supporters into the preliminary three, remaining first round, second round, third round and undrawn seats. It includes early stopping. Each placement of the K supporters among E positions has equal weight. Assume all votes valid, a single binary disagreement, no other pay dispute sustaining the review, uniform sampling without replacement and no replacements or eligibility changes. Figures condition on the review starting. They omit the prior strike and other remedies. The probabilities concern a matching tally, not a financial loss or an estimate of real-world capture.
 
 | E | K | Scheduled | Overturn | Expulsion tally |
 |---:|---:|---:|---:|---:|
-| 28 | 16 | 22 | 3.3367% | 0% |
+| 28 | 16 | 22 | 3.485555% | 0% |
 | 28 | 16 | 28, alternative launch rule | 0% | 0% |
 | 28 | 28 | 22 | 100% | 0% |
 | 28 | 28 | 28, alternative launch rule | 100% | 100% |
@@ -102,8 +106,8 @@ Run from this directory with Lean 4.29.1 and Python 3.9 or later.
 
     python check.py
 
-The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all seven local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
+The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all 15 local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
 
-Review.lean contains 15 named theorems and three examples. Settlement.lean adds five named results and nine examples. Trust.lean adds four named results. Quorums.lean adds five. Deposit.lean adds seven and three examples. Collateral.lean adds ten and six examples. In total the seven local modules contain 46 named theorems and 21 examples. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
+The local modules contain 103 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
 
 Reference: [Factoring Trust](https://github.com/Cyphrme/factoring-trust).
