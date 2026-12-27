@@ -4,11 +4,15 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess as sp
+import sys
+sys.dont_write_bytecode = True
+from review_counts import groups
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
 # FaithStandard/Bitaid-prototype a2df002f63b093ad6cd1ba2a704265cbac4ca439
 FILES = {
+    'arb.rs': 'f499286436ccd3e633641375e9236aaea232c3c0f549a9939b6e58588475b2a9',
     'layer0.rs': '5cc1588a70df8ff1d4750455c54a64163d415a4b00493748334d551adf7b42cd',
     'stall.rs': '3a1c87cf5ddd22549e085519c745adaca18947e637439bd17b3473e0fc8e8760',
     'stall_live.rs': '4763275e95990bafc12c33e6651ec60075b81da0fd956f06b6a040ec971628c4',
@@ -26,6 +30,8 @@ def extract(src, name, first, last):
 def harness(src):
     # The stand-in script type only needs identity, cloning and equality.
     return ('type ScriptBuf = u32;\n' + extract(src, 'stall.rs', 44, 51)
+            + extract(src, 'arb.rs', 1417, 1475) + '}\n'
+            + extract(src, 'arb.rs', 1491, 1491)
             + 'mod payouts { use super::ScriptBuf;\n'
             + extract(src, 'payouts.rs', 11, 11)
             + extract(src, 'payouts.rs', 116, 147) + '}\n'
@@ -35,6 +41,11 @@ def harness(src):
 
 
 RUST = """
+#[no_mangle]
+pub fn schedule(e:usize,i:usize) -> usize {
+    let s = ReviewSchedule::scaled(ReviewSchedule::PROD,e);
+    [s.stage1_full,s.stage2,s.stage3,s.total_seats(),s.expel_min()][i]
+}
 #[no_mangle]
 pub fn insurance(a:u32,w:u32,k:u32,change:u32) -> u32 {
     let (x,y) = compute_source_draw(a as u64,w as u64,k as usize).unwrap().unwrap_or((0,0));
@@ -56,10 +67,13 @@ JS = """
 const fs = require('node:fs');
 const eq = require('node:assert/strict').strictEqual;
 const m = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('helpers.wasm'))).exports;
-let q=0, p=0, c=0;
+let q=0, p=0, c=0, schedules=0;
 for(const line of fs.readFileSync('vectors.txt','utf8').trim().split(/\\r?\\n/)){
   const v=line.split(' ').map(Number);
-  if(v.length===3){
+  if(v.length===6){
+    for(let i=0;i<5;i++) eq(m.schedule(v[0],i),v[i+1],line);
+    schedules++;
+  } else if(v.length===3){
     eq(m.preferred(v[0]),v[1]); eq(m.ordinary(v[0]),v[2]); q++;
   } else if(v.length===5){
     eq(m.insurance(...v.slice(0,3),0),v[3],line);
@@ -72,6 +86,7 @@ for(const line of fs.readFileSync('vectors.txt','utf8').trim().split(/\\r?\\n/))
   }
 }
 eq(q,256); eq(p,2250); eq(c,720);
+eq(schedules,1001); console.log(schedules,'review schedules matched');
 console.log(c,'insurance source draws matched');
 // No host can be funded from a balance below 330. Mode 2 adds an
 // existing wallet payment. The fee payee is destination 0.
@@ -96,7 +111,7 @@ for (const cap of [3999,500000]){
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('source',type=Path,help='directory containing the four original Rust files')
+    parser.add_argument('source',type=Path,help='directory containing the five original Rust files')
     parser.add_argument('--rustc',default='rustc')
     parser.add_argument('--sysroot')
     parser.add_argument('--lean',default='lean')
@@ -109,7 +124,7 @@ def main():
         if args.sysroot:
             cmd.extend(['--sysroot',args.sysroot])
         sp.run(cmd,cwd=work,check=True)
-        for name in ('Settlement','Quorums','Deposit','Collateral','Vectors'):
+        for name in ('Settlement','Quorums','Deposit','Collateral','Schedule','Vectors'):
             (work/(name+'.lean')).write_bytes((ROOT/(name+'.lean')).read_bytes())
             cmd=[args.lean,'-DwarningAsError=true']
             if name=='Vectors':
@@ -117,6 +132,12 @@ def main():
             else:
                 cmd.extend(['-o',name+'.olean',name+'.lean'])
             result=sp.check_output(cmd,cwd=work,env=dict(os.environ,LEAN_PATH=str(work)))
+        for line in result.splitlines():
+            fields = list(map(int,line.split()))
+            if len(fields)==6 and fields[0]>=12:
+                e,first,second,third,_,_=fields
+                if groups(e)!=(3,first-3,second,third):
+                    raise ValueError(f'Python and Lean differ at E={e}')
         (work/'vectors.txt').write_bytes(result)
         sp.run(['node','-e',JS],cwd=work,check=True)
 
