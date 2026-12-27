@@ -4,6 +4,23 @@ An insurer can ask how much a particular authorization can spend, whether anothe
 
 The [README](README.md) gives reproduction steps, numerical examples and the original review study. This extension compares [the specification after #86](https://github.com/FaithStandard/BitAid-whitepaper/blob/e7475565fe8561b2a9755483060efcc0c0b102ba/bitaid_v6_specification.html), [draft #84](https://github.com/FaithStandard/BitAid-whitepaper/blob/e92406b5a052f2d517e174d543b965e4d1790bcc/bitaid_v6_specification.html) and [prototype a2df002](https://github.com/FaithStandard/Bitaid-prototype/tree/a2df002f63b093ad6cd1ba2a704265cbac4ca439). The unsigned-case and archive rules below refer to the draft. These findings do not amend it.
 
+## One missing vote can change pay
+
+**Prototype follow-up for §10.3.** In [round_decided at a2df002](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-node/src/arb.rs#L54-L93), completions are compared by review state, overturned keys, strong fault and preliminary clearance. A pending next round carries no overturned key. Two completions can advance with different first-round candidates and still look identical to this comparison.
+
+Take the full schedule. All 29 available first-round votes agree on changing fault, including the preliminary three. On pay, 14 favor A, 14 favor B and one upholds. One seat is missing. In both completions below, all 60 later reviewers favor A on pay and agree on changing fault.
+
+| Last first-round vote | Pay candidate fixed at round one | Its final support | Pay ruling |
+|---|---|---:|---|
+| A | A by 15–14 | 75/90 | Reverse to A |
+| B | B by 15–14 | 15/90 | Keep original |
+
+[missing.py](missing.py) extracts the pinned Rust decision, candidate selection and evaluation functions. It supplies simplified ballots and key projections. The helper treats the round as decided. Both resulting pay rulings reproduce under the same later votes. Neither completed first round needs a tie-break. [Missing.lean](Missing.lean) checks both gates, counts and thresholds. This shows a decision-function discrepancy under those inputs. The test does not establish a live payout or validate full wire ballots.
+
+**Suggested correction.** Whenever round one advances, establish that each advancing key is fixed, including one whose own tally did not open the gate. If either can change, supplement. For each question, ignore the original when choosing a challenger. The current leader must still beat every rival given all missing votes, applying the same canonical tie order. Include possible unseen keys. If there is no challenger yet, an admissible dissent can introduce one. Do not require a fixed challenger if every completion closes the review without advancing any.
+
+The positive-leader proof covers arbitrary ordered IDs and any number of missing seats. The condition is sufficient under coordinate bounds and necessary if all missing seats can select each rival. For an already fixed candidate, checking the two endpoints suffices for a single monotone tally threshold. Combining fault, pay, eligibility and admissible ballot constraints into one equivalent production shortcut remains separate work.
+
 ## Two decisions for draft #84
 
 ### Can a caller enter the unsigned-case queue?
