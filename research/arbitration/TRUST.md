@@ -19,7 +19,11 @@ Take the full schedule. All 29 available first-round votes agree on changing fau
 
 **Suggested correction.** Whenever round one advances, establish that each advancing key is fixed, including one whose own tally did not open the gate. If either can change, supplement. For each question, ignore the original when choosing a challenger. The current leader must still beat every rival given all missing votes, applying the same canonical tie order. Include possible unseen keys. If there is no challenger yet, an admissible dissent can introduce one. Do not require a fixed challenger if every completion closes the review without advancing any.
 
-The positive-leader proof covers arbitrary ordered IDs and any number of missing seats. The condition is sufficient under coordinate bounds and necessary if all missing seats can select each rival. For an already fixed candidate, checking the two endpoints suffices for a single monotone tally threshold. Combining fault, pay, eligibility and admissible ballot constraints into one equivalent production shortcut remains separate work.
+The positive-leader proof covers arbitrary ordered IDs and any number of missing seats. The condition is sufficient under coordinate bounds and necessary if all missing seats can select each rival. For an already fixed candidate, checking the two endpoints suffices for a single monotone tally threshold. [Joint.lean](Joint.lean) extends this to the joint gate and the final reversal and strong-fault tallies.
+
+Once the candidates are fixed, compare the baseline where all missing seats uphold against two hypothetical tallies. Give fault its maximum extra support in one tally and pay its maximum in the other. The gate is an OR and each final threshold depends on only one count. The tests are exact when the baseline and each maximum are attainable, even if the two maxima cannot occur together. With upper bounds alone, agreement still establishes stability. Disagreement then needs a feasibility check to avoid unnecessary replacements.
+
+The script checks every combination of per-seat permissions on up to three missing seats with upholding always allowed, at selected margins for 9, 30 and 90 scheduled votes. It compares all feasible completions with the endpoint rule. Mapping real ballot validation to attainable maxima, accounting for prior missing seats and checking durable replay remain implementation work.
 
 ## Two decisions for draft #84
 
