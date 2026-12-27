@@ -384,7 +384,7 @@ Interactive graph
    "layer": "arbitration",
    "section": "Spec §3.2",
    "centrality": "high",
-   "description": "When a responder accepts, the parties sign the incident transaction (broadcast at once, locking the funds), one payout per outcome locked to the oracle's attestation, and a refund valid after 90 days. Caller side signed by a scoped key (phone, Core or bonded BCAEN delegate) bound to a wallet-committed template. The oracle can then only choose among pre-signed payouts."
+   "description": "When a responder accepts, the parties sign the incident transaction (broadcast at once, locking the funds), one payout per outcome locked to the oracle's attestation, and a refund valid after 90 days. Caller side signed by a scoped key (phone, Core, a trusted backup or an opt-in bonded delegate) bound to a wallet-committed template. The oracle can then only choose among pre-signed payouts."
   },
   {
    "@id": "momentum",
@@ -1162,7 +1162,7 @@ Interactive graph
    "source": "archivist",
    "target": "presign",
    "type": "enables",
-   "note": "Bonded BCAEN delegates sign for callers who run no server, and relay signature packages. B.4"
+   "note": "BCAEN nodes relay signature packages. A bonded delegate signs for a caller only by opt-in. B.4"
   },
   {
    "source": "stake_exp",
