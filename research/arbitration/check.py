@@ -46,7 +46,8 @@ def main():
                    "StagedReview", "Composition", "Missing", "Joint", "Archives",
                    "Handoff", "Relock", "Coalition", "Exposure", "Flags",
                    "Retries", "Recovery", "Attendance", "Capacity",
-                   "Funding", "FundingTrust", "Credit", "Balances", "Disclosure", "Vectors")
+                   "Funding", "FundingTrust", "Credit", "Balances", "Disclosure",
+                   "Portfolio", "Resilience", "Vectors")
         if {p.stem for p in ROOT.glob("*.lean")} != set(modules):
             raise SystemExit("Check the module list against the local Lean files.")
         for name in modules:
