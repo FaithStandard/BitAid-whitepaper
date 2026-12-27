@@ -1,12 +1,16 @@
 import Deposit
 import Collateral
 import Quorums
+import Schedule
 
 open Bitaid.Deposit Bitaid.Doors
 
 def emit (ns : List Nat) : IO Unit := IO.println (String.intercalate " " (ns.map toString))
 
 def main : IO Unit := do
+  for e in [0:1001] do
+    let s := Bitaid.Schedule.schedule e
+    emit [e, s.first, s.second, s.third, Bitaid.Schedule.size s, Bitaid.Schedule.expel s]
   let edges := [0,1,329,330,331,659,660,700,900,990,99800,100000]
   for available in edges do
     for wanted in edges do
