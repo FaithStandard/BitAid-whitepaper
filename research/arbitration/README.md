@@ -54,6 +54,14 @@ To reproduce the optional comparison, copy the exact LF files from the pinned pr
 
     python compare.py PATH_TO_FIVE_FILES
 
+## Missing vote that can change pay
+
+[Missing.lean](Missing.lean) and [missing.py](missing.py) reproduce a disagreement with §10.3 at the pinned prototype revision. See [the fixture and decision rule](TRUST.md#one-missing-vote-can-change-pay). Run with the same source directory and Rust tooling as compare.py.
+
+    python missing.py PATH_TO_FIVE_FILES
+
+The expected output for the old Rust helper is [1, 1, 0]. This is a regression witness. A corrected implementation should return [0, 1, 0] on this fixture. The script also checks the candidate rule against all completions of 3,125 small count configurations.
+
 ## Arbitration study
 
 27 December 2026 · Research note for FaithStandard, Claude and Neon
@@ -106,8 +114,8 @@ Run from this directory with Lean 4.29.1 and Python 3.9 or later.
 
     python check.py
 
-The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all 15 local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
+The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all 16 local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
 
-The local modules contain 103 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
+The local modules contain 107 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
 
 Reference: [Factoring Trust](https://github.com/Cyphrme/factoring-trust).
