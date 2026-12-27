@@ -16,6 +16,30 @@ For one funding outpoint, a signer records a terminal spend decision and may sep
 
 The third result assumes both contexts are possible. It does not show that they occur in a live deployment. None of these proofs verifies the Rust implementation, a Bitcoin commitment, concurrent processes, crash recovery, global quorum agreement, chain completeness or the truth of a physical event. The next correspondence check should compare acceptance and refusal traces with the pinned Rust revision, including interrupted requests and restarts. A local invariant alone cannot justify releasing funds.
 
+## From one signer to two signing routes
+
+[Quorums.lean](Quorums.lean) asks when two authorizations must agree. Each position represents one distinct signer in a fixed roster for a single outpoint and key generation. For an honest member who signed both, the records must lie on one durable, serialized history in either order. The proof uses Settlement.oneSpend and counts overlaps across the two decisions. For pool quorums of sizes q and r in N seats, at least q+r−N signers are shared. If this exceeds the number of faulty pool members, one shared honest history suffices.
+
+| Two proposed spends, pool of five | Minimum shared pool members | Sufficient for agreement via overlap |
+|---|---:|---|
+| Both preferred (4 and 4) | 3 | At most two faulty pool members |
+| Preferred and fallback (4 and 3) | 2 | At most one faulty pool member |
+| Both fallback (3 and 3) | 1 | No faulty pool members, or no faulty committee members |
+
+Two fallback spends also require exactly three of the same five archivists each. Their committee overlap is at least one. These are sufficient conditions for agreement, not thresholds at which a theft occurs. They do not prove availability, correct replay, key generation, independence of operators or application of the log rule by the software. The committee result concerns the stall funding output only. Other holdings may use different committee sizes. These signers are separate from the arbitration voting population.
+
+## Deposit allocation and Rust comparison
+
+[Deposit.lean](Deposit.lean) proves six results for natural-number accounting before output merging. Eligible fees are supplied in order. The remainder funds up to 20 slots at a 330-sat floor. Low indices receive the spare sats. A zero cap models a missing slot. For a fixed remainder, changing one cap cannot change another slot's award. Fees, awards and the refund sum to the original deposit. These results assume correct inputs and do not establish eligibility, proof of storage, recipient identity, machine integer bounds or final transaction validity.
+
+**A boundary after allocation.** In an isolated fixture with 10,000,020 sats, no fees, 20 distinct filled slots capped at 500,000 and no other wallet output, deposit_outs assigns each slot 500,000 and the wallet 20. The pinned merge_outputs folds the small wallet output into the first largest output. The wallet receives zero and the first host receives 500,020. The sum is conserved but the cap is lost. A second fixture uses a 3,999 cap. This tests the helpers, not a reachable network case. Other payouts to the wallet can absorb the small refund before the dust rule applies. A settlement policy should specify where an unrelayable remainder goes and validate caps after all output adjustments. The diagnostic asserts the pinned behavior so any change calls for review.
+
+[compare.py](compare.py) extracts unmodified function bodies for preferred_threshold, ordinary_threshold, deposit_outs and merge_outputs from [Bitaid-prototype at a2df002](https://github.com/FaithStandard/Bitaid-prototype/tree/a2df002f63b093ad6cd1ba2a704265cbac4ca439). It uses distinct integer script identifiers and compiles the helpers to WebAssembly. Both fee requests use a single destination. [Vectors.lean](Vectors.lean) emits 256 pool sizes and 2,250 combinations of deposit, fees, filled prefix and uniform cap. All threshold pairs and pre-merge amounts matched. This is finite differential testing. No full Rust node, Bitcoin scripts or regtest were involved.
+
+To reproduce the optional comparison, copy the exact LF files from the pinned prototype into a single directory: crates/bitaid-core/src/stall.rs, crates/bitaid-core/src/payouts.rs and crates/bitaid-node/src/stall_live.rs. The runner verifies their hashes. Use Rust with the wasm32-unknown-unknown target, Node.js, Lean and Python. Tested with Rust 1.88.0 and Node 24.24.0.
+
+    python compare.py PATH_TO_THREE_FILES
+
 ## Arbitration study
 
 27 December 2026 · Research note for FaithStandard, Claude and Neon
@@ -66,7 +90,7 @@ Run from this directory with Lean 4.29.1 and Python 3.9 or later.
 
     python check.py
 
-The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all three local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. Review.lean and Settlement.lean can also be checked separately with only Lean's standard library.
+The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all six local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
 
 Review.lean contains 15 named theorems and three examples. Settlement.lean adds four named results and nine examples. Trust.lean adds four named results. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
 
