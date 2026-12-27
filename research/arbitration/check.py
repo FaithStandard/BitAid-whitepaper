@@ -40,11 +40,12 @@ def main():
                 raise SystemExit(f"Unexpected source bytes for {path}. Check revision and LF endings.")
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             (work / path).write_bytes(content)
-        for name in ("Review", "Settlement", "Trust"):
+        modules = ("Review", "Settlement", "Trust", "Quorums", "Deposit", "Vectors")
+        for name in modules:
             path = ROOT / (name + ".lean")
             (work / path.name).write_bytes(path.read_bytes())
         for module in ("Core/Foundation/Model", "Core/Foundation/Characterization",
-                       "Review", "Settlement", "Trust"):
+                       *modules):
             print(f"Checking {module}", flush=True)
             subprocess.run([args.lean, "-DwarningAsError=true", "-o", module+".olean",
                             module+".lean"], cwd=work, env=env, check=True)
