@@ -79,8 +79,39 @@ def check_candidates():
     print(n,'candidate checks matched exhaustive completions')
 
 
+def check_joint():
+    # A missing seat can always uphold. The other three combinations
+    # are independently permitted or forbidden for each seat.
+    checked=0
+    for m in range(4):
+        for masks in product(range(8),repeat=m):
+            outcomes={(0,0)}
+            for mask in masks:
+                votes=[(0,0)]+[v for k,v in enumerate(((0,1),(1,0),(1,1))) if mask & (1<<k)]
+                outcomes={(i+x,j+y) for i,j in outcomes for x,y in votes}
+            u=max(i for i,j in outcomes)
+            v=max(j for i,j in outcomes)
+            for n in (9,30,90):
+                for f in {0,n//2,2*n//3-1,4*n//5-1,n-m}:
+                    for p in {0,n//2-1,2*n//3-1,n-m}:
+                        if max(f,p)>n-m:
+                            continue
+                        def bits(i,j):
+                            a,b=f+i,p+j
+                            return (2*max(a,b)>=n, (3*a>=2*n,3*b>=2*n,a>=24 and 5*a>=4*n))
+                        base=bits(0,0)
+                        for k in (0,1):
+                            predicted=bits(u,0)[k]==base[k]==bits(0,v)[k]
+                            actual=all(bits(i,j)[k]==base[k] for i,j in outcomes)
+                            if predicted!=actual:
+                                raise ValueError((n,masks,f,p,k))
+                            checked+=1
+    print(checked,'joint checks matched exhaustive completions')
+
+
 def main():
     check_candidates()
+    check_joint()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source',type=Path)
     parser.add_argument('--rustc',default='rustc')
