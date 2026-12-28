@@ -20,6 +20,8 @@ See [renewal and insurer layer priority](RENEWAL.md) for change authorization, c
 
 [Where each satoshi goes](PAYOUTS.md) covers largest-remainder rounding, tie-breaking, destination eligibility, consolidation of small outputs, and 3,440 comparisons with the prototype. The pot is conserved even when a larger pot gives one seat a smaller share.
 
+[SP1 sources and refunds](SOURCES.md) checks caller-first funding, seat and script totals, and the limits of package isolation. The pinned helpers can change a seat total by one satoshi even when all positive outputs clear the dust threshold.
+
 ## What can a single signer verify?
 
 For one funding outpoint, a signer records a terminal spend decision and may separately certify a finding that the caller side did not complete the required signing procedure. The finding alone cannot spend funds. The log can still authorize a matching unsigned-case payout after certification. Eligibility, matching the payout to the evidence and deciding whether to certify are upstream responsibilities.
@@ -134,6 +136,6 @@ Run from this directory with Lean 4.29.1 and Python 3.9 or later.
 
 The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all 38 local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
 
-The local modules contain 283 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
+The local modules contain 300 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
 
 Reference: [Factoring Trust](https://github.com/Cyphrme/factoring-trust).
