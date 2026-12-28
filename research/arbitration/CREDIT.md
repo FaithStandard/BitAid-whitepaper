@@ -1,3 +1,5 @@
+> Exploratory only. This proposal is outside the specification.
+
 # What can a prospective lender verify?
 
 This independent research model studies [the optional financing proposal in #92](https://github.com/FaithStandard/BitAid-whitepaper/pull/92). It does not activate a credit market or add a consensus rule. The [earlier study](CAPACITY.md) explains why an escrow alone cannot reveal an operator's personal risk.
@@ -20,7 +22,7 @@ Display the last complete balance and its block height. Treat the current amount
 | Can the running total drift from the individual loans? | For every finite history starting empty, cumulative advances equal credited principal plus outstanding principal. Outstanding principal equals the sum over all recorded loan IDs. |
 | Can the same credit limit be exceeded by simultaneous offers? | Yes. Two independent 4-unit advances each fit a lender's 5-unit limit on an empty snapshot. On distinct outputs both can activate and total 8. Publishing a snapshot does not reserve a lending limit. |
 
-[Credit.lean](Credit.lean) defines the transitions. [Balances.lean](Balances.lean) proves conservation and equality with the individual accounts by induction. It sums all IDs below any sufficiently large cutoff, rather than assuming a maximum loan count. [Disclosure.lean](Disclosure.lean) applies Factoring Trust to a complete, append-only record. A historical credit persists. Zero outstanding today can change tomorrow, and a public zero cannot certify absence of private debt.
+[Credit.lean](Credit.lean) defines the transitions. [Balances.lean](Balances.lean) proves conservation and equality with the individual accounts by induction. It sums all IDs below any sufficiently large cutoff, rather than assuming a maximum loan count. [Disclosure.lean](Disclosure.lean) checks persistence over a complete, append-only record. A historical credit persists. Zero outstanding today can change tomorrow, and a public zero cannot certify absence of private debt.
 
 ## Assumptions and next integration checks
 

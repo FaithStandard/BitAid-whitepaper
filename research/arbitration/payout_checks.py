@@ -22,8 +22,13 @@ RUST = """
 #[no_mangle]
 pub fn seat(v:u32,a:u32,b:u32,c:u32,i:u32)->u32 {
     let nums=[a as u64,b as u64,c as u64];
-    exact_outputs(v as u64,&nums,nums.iter().sum(),&[0,1,2])
-        .into_iter().find(|x|x.1==i).map_or(0,|x|x.0 as u32)
+    let rows=exact_outputs(v as u64,&nums,nums.iter().sum(),&[0,1,2]);
+    for (j,&(value,id)) in rows.iter().enumerate() {
+        assert!(id<3 && nums[id as usize]>0 && value>0);
+        assert!(v<330 || value>=330);
+        assert!(rows[..j].iter().all(|other| other.1!=id));
+    }
+    rows.into_iter().find(|x|x.1==i).map_or(0,|x|x.0 as u32)
 }
 """
 
@@ -41,7 +46,7 @@ for (const line of lines) {
   seen.add([v,a,b,c].join(','));
 }
 if (seen.size!==3440 || lines.length!==seen.size) throw Error('incomplete grid');
-console.log(seen.size+' payout vectors matched Rust, including zero weights and ties');
+console.log(seen.size+' payout vectors matched Rust, including output membership, uniqueness and cutoff');
 """
 
 def main():
