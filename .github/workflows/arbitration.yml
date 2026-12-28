@@ -27,3 +27,12 @@ jobs:
           sudo apt-get install -y elan
           elan toolchain install "$(cat lean-toolchain)"
           python3 check.py --exploratory --lean "$(elan which lean)"
+      - name: Compare funding and payout vectors
+        if: success() || failure()
+        working-directory: research/arbitration
+        run: |
+          repo="$RUNNER_TEMP/prototype"
+          git -C "$repo" checkout --detach FETCH_HEAD
+          python3 source_checks.py "$repo" --lean "$(elan which lean)"
+          rustup target add wasm32-unknown-unknown
+          python3 payout_checks.py "$repo/crates/bitaid-core/src" --lean "$(elan which lean)"

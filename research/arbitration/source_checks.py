@@ -1,4 +1,4 @@
-"""Compare SP1 draws and script amounts with isolated helpers from a2df002."""
+"""Compare SP1 draws and script amounts with isolated helpers from acd2b45."""
 import argparse
 from hashlib import sha256
 import os

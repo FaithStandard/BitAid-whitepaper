@@ -40,6 +40,7 @@ theorem minimumRise (n : Nat) : n + 1 ≤ firstWeek n := by
     rw [firstWeek]
     have h : 1 ≤ rise (firstWeek n) 25000 := by
       simp [rise]
+      exact Nat.le_max_left _ _
     omega
 
 example : 16 * 1 < firstWeek 56 := by

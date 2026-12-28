@@ -4,9 +4,9 @@
 
 ## Three tests for a settlement implementation
 
-1. **Rounding across sources.** Take one package, one pot and two unrestricted sources of 1,001 sats each. Both seats earn exactly 1,001. In canonical order the caller pays seat 0 and the next source pays seat 1. The pinned [proportional draw](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-core/src/packages.rs#L2062-L2099) gives each seat 500½ from each source. [Per-source rounding](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-core/src/packages.rs#L2252-L2304) awards both ties to seat 0. Totals become **1,002 and 1,000**. This differs from §11.4.1 even without dust.
+1. **Rounding across sources.** Take one package, one pot and two unrestricted sources of 1,001 sats each. Both seats earn exactly 1,001. In canonical order the caller pays seat 0 and the next source pays seat 1. The pinned [proportional draw](https://github.com/FaithStandard/Bitaid-prototype/blob/acd2b453476606cc050baeb6715a06acd9e766b5/crates/bitaid-core/src/packages.rs#L2062-L2099) gives each seat 500½ from each source. [Per-source rounding](https://github.com/FaithStandard/Bitaid-prototype/blob/acd2b453476606cc050baeb6715a06acd9e766b5/crates/bitaid-core/src/packages.rs#L2252-L2304) awards both ties to seat 0. Totals become **1,002 and 1,000**. This differs from §11.4.1 even without dust.
 2. **Shared rounding across packages.** Package A has 1,001 sats, half earned by seat 1 and half unused. Seat 1 gets 501 alone. Add package B with the same source and pot type, half earned by seat 0 and half unused. The shared vector is now [500½, 500½, 1,001]. Seat 1 gets **500**. Thus isolation of exact draws does not imply isolation of integer payouts. This matters when recipient sets differ. When permitted recipients coincide, §11.4.1 itself calls for aggregation. The fixture supplies shares directly and does not establish which restrictions a ballot enforces.
-3. **Small refund.** With distinct scripts, a responder owed 671 and a source owed 329 become **1,000 and 0**. At 670 and 330 both amounts survive. The [reward builder](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-node/src/settle.rs#L1014-L1065) appends the refund to the right script before [merging dust](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-core/src/payouts.rs#L116-L147). A later payment to that refund script cannot restore the lost amount. The Lean example also compares combining first with consolidating first. No relay assumption is needed to observe the transfer in memory.
+3. **Small refund.** With distinct scripts, a responder owed 671 and a source owed 329 become **1,000 and 0**. At 670 and 330 both amounts survive. The [reward builder](https://github.com/FaithStandard/Bitaid-prototype/blob/acd2b453476606cc050baeb6715a06acd9e766b5/crates/bitaid-node/src/settle.rs#L1014-L1065) appends the refund to the right script before [merging dust](https://github.com/FaithStandard/Bitaid-prototype/blob/acd2b453476606cc050baeb6715a06acd9e766b5/crates/bitaid-core/src/payouts.rs#L116-L147). A later payment to that refund script cannot restore the lost amount. The Lean example also compares combining first with consolidating first. No relay assumption is needed to observe the transfer in memory.
 
 These examples exercise arithmetic boundaries. They do not establish that a live node accepts a particular offer, signs it or broadcasts it.
 
@@ -22,7 +22,7 @@ These examples exercise arithmetic boundaries. They do not establish that a live
 
 ## Reproduce
 
-Run the [complete checks](README.md) and then run the following with a native Rust compiler and the unmodified prototype checkout at a2df002f63b093ad6cd1ba2a704265cbac4ca439.
+Run the [complete checks](README.md) and then run the following with a native Rust compiler and the unmodified prototype checkout at acd2b453476606cc050baeb6715a06acd9e766b5.
 
     python source_checks.py /path/to/Bitaid-prototype
 
