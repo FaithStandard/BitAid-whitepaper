@@ -194,7 +194,7 @@ example : claims 1008 4033 (some [⟨.caller, 2016, true⟩]) (some 4033) = .noC
 example : claims 1008 4033 (some [⟨.caller, 1009, true⟩, ⟨.seat, 2016, true⟩])
     none = .panel := by decide
 
--- PR #19 at 702d029. For the case being replayed, tier and fee
+-- PR #19 at acd2b45. For the case being replayed, tier and fee
 -- anchors come from the chain. An unread RPC result blocks evaluation.
 inductive Stamp where
   | untimed
@@ -238,12 +238,21 @@ theorem callerExitBound (b h g : Nat) (k u : Bool) (v : Option Bool)
 def receipted (signers : List (Fin 5)) : Bool :=
   decide (3 ≤ signers.eraseDups.length)
 
--- keep_live inside takeable. Query confirmation only for spent inputs.
-def takeable (spent confirmed : Option Bool) : Option Bool :=
+-- keep_live retains unspent inputs and spends by the expected transaction.
+-- With no identified spender, consult confirmation since the first seat.
+-- An unavailable answer in a required lookup propagates as none.
+def takeable (spent sameSpender confirmedSince : Option Bool) : Option Bool :=
   match spent with
   | none => none
   | some false => some true
-  | some true => confirmed
+  | some true =>
+    match sameSpender with
+    | some expected => some expected
+    | none => confirmedSince
+
+theorem identifiedSpender (expected : Bool) (fallback : Option Bool) :
+    takeable (some true) (some expected) fallback = some true ↔ expected = true := by
+  simp [takeable]
 
 example : asOf 100 .untimed = some true := by decide
 example : asOf 100 (.chain (some 101)) = some false := by decide
@@ -252,7 +261,9 @@ example : callerExit 100 100 6 true false (some false) = .pending := by decide
 example : callerExit 106 100 6 true true (some false) = .pending := by decide
 example : callerExit 107 100 6 true true (some false) = .noClaim := by decide
 example : receipted [0, 0, 1] = false ∧ receipted [0, 1, 2] = true := by decide
-example : takeable (some true) none = none ∧
-    takeable (some false) none = some true := by decide
+example : takeable (some true) none none = none ∧
+    takeable (some true) none (some true) = some true ∧
+    takeable (some true) (some false) (some true) = some false ∧
+    takeable (some false) none none = some true := by decide
 
 end Bitaid.Unsigned

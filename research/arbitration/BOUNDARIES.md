@@ -1,6 +1,6 @@
 # Checks against the unsigned-case prototype
 
-These fixtures target [prototype PR #19 at 702d029](https://github.com/FaithStandard/Bitaid-prototype/tree/702d0298a66368b325a42ade0dcf9d44064eb0db). The earlier comparisons retain their historical snapshots. Refresh the fixtures after #19 lands and review any implementation changes before moving the pin.
+These fixtures target [prototype PR #19 at acd2b45](https://github.com/FaithStandard/Bitaid-prototype/tree/acd2b453476606cc050baeb6715a06acd9e766b5). The earlier comparisons retain their historical snapshots. The extracted Rust harness is identical to the pre-merge version at 702d029. The spent-input model includes the merged spender lookup and fallback.
 
 ## A keeper can exceed its cap after outputs merge
 

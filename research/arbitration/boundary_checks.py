@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess as sp
 from tempfile import TemporaryDirectory
 
-REV = "702d0298a66368b325a42ade0dcf9d44064eb0db"
+REV = "acd2b453476606cc050baeb6715a06acd9e766b5"
 DUST = 330
 
 
