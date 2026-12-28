@@ -28,7 +28,7 @@ def main():
                    "Handoff", "Relock", "Coalition", "Exposure", "Flags",
                    "Retries", "Recovery", "Attendance", "Capacity",
                    "Funding", "FundingTrust",
-                   "Portfolio", "Resilience", "Renewal", "Priority", "Payout", "Dust", "SeatOrder", "Sources", "Boundaries", "Vectors")
+                   "Portfolio", "Resilience", "Renewal", "Priority", "Payout", "Dust", "SeatOrder", "Sources", "Boundaries", "Capture", "Vectors")
         exploratory = ("Credit", "Balances", "Disclosure")
         if {p.stem for p in ROOT.glob("*.lean")} != set(modules + exploratory):
             raise SystemExit("Check the module list against the local Lean files.")

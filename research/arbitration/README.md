@@ -18,6 +18,8 @@ See [renewal and insurer layer priority](RENEWAL.md) for change authorization, c
 
 See [post-merge payment caps and congestion](BOUNDARIES.md) for two boundary cases against prototype PR #19 and the scope of the unsigned replay checks.
 
+See [Package 01 apprehension pay](CAPTURE.md) for attempt limits, monitoring priority and transfer refunds.
+
 ## Exact responder payouts
 
 [Where each satoshi goes](PAYOUTS.md) covers largest-remainder rounding, tie-breaking, destination eligibility, consolidation of small outputs, and 3,440 comparisons with the prototype. The pot is conserved even when a larger pot gives one seat a smaller share.

@@ -1,7 +1,7 @@
 name: Check arbitration models
 on:
   push:
-    branches: [astra/lean-seat-priority]
+    branches: [astra/lean-seat-priority, astra/lean-capture]
     paths: ['research/arbitration/**', '.github/workflows/arbitration.yml']
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
         run: |
           repo="$RUNNER_TEMP/prototype"
           git -C "$repo" checkout --detach FETCH_HEAD
+          python3 capture_checks.py "$repo" --lean "$(elan which lean)"
           python3 source_checks.py "$repo" --lean "$(elan which lean)"
           rustup target add wasm32-unknown-unknown
           python3 payout_checks.py "$repo/crates/bitaid-core/src" --lean "$(elan which lean)"
