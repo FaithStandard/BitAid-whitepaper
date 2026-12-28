@@ -23,8 +23,8 @@ PRE = """
 use std::collections::BTreeMap;
 const BPS_TOTAL:u16 = 10000;
 const MAX_MONITORING_WAIT_SECS:u64 = 21600;
-#[derive(Clone,Copy,PartialEq,Eq)]
-enum PackageCode {PersonalSecurity}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum PackageCode {PersonalSecurity}
 struct MultiSourcePackagePots {
     code: PackageCode, reward_total:u64, bounty_total:u64,
     intervention_bounty:u64, documentation_bounty:u64,
