@@ -1,6 +1,6 @@
 # Bitaid trust boundaries in Lean
 
-Start with [the trust inventory and two open questions for draft #84](TRUST.md). The proofs cover selected protocol models. The comparison with Rust covers isolated functions on fixed inputs.
+Start with [the trust inventory and merged #84 rules](TRUST.md). The proofs cover selected protocol models. The comparison with Rust covers isolated functions on fixed inputs.
 
 See [review power, committee changes and capital at risk](CONTINUITY.md) for all-order voting bounds, record transfer, multi-hop re-locks and collection after units release.
 
@@ -10,11 +10,13 @@ See [stalled reviews and missing votes](RECOVERY.md) for conditional progress, t
 
 See [concurrent seat capacity and outside borrowing](CAPACITY.md) for output matching, repayment deadlines and the distinction between protocol collateral and personal loss.
 
-See [declared credit and repayment evidence](CREDIT.md) for the optional financing model, aggregate balances, payment reuse and limits on what a lender can verify.
+**Exploratory only.** [Declared financing](CREDIT.md) is outside the specification. Credit, Balances and Disclosure run only with `--exploratory`.
 
 See [insurance across separate incidents](PORTFOLIO.md) for shared outpoint retirement, coverage remaining after competing claims and equal-capital comparisons.
 
 See [renewal and insurer layer priority](RENEWAL.md) for change authorization, competing uses of a backup and the limits of faster replenishment.
+
+See [post-merge payment caps and congestion](BOUNDARIES.md) for two boundary cases against prototype PR #19 and the scope of the unsigned replay checks.
 
 ## Exact responder payouts
 
@@ -28,7 +30,7 @@ For one funding outpoint, a signer records a terminal spend decision and may sep
 
 [Settlement.lean](Settlement.lean) models the local recording policy in [stall_live.rs](https://github.com/FaithStandard/Bitaid-prototype/blob/a2df002f63b093ad6cd1ba2a704265cbac4ca439/crates/bitaid-node/src/stall_live.rs#L909-L940) on the prototype integration branch. It assumes exact identifiers, serialized requests, a consistent starting state and durable storage with no rollback. A request can be refused, accepted or repeated. Over any finite sequence, the recorded spend and certificate persist. Once a certificate is recorded no incident may follow. An incident also excludes a subsequent certificate. Stall plans with identical transaction IDs but different plan identifiers are distinct. Nine executable examples check the abstract transition function.
 
-[Trust.lean](Trust.lean) applies [Factoring Trust's characterization_cohesive](https://github.com/Cyphrme/factoring-trust/blob/6d4a9286c5654efc96dae335b502561681cbed73/Core/Foundation/Characterization.lean#L701-L710) to this record. Growth means any finite sequence of these operations. The commitment is the full two-field state. The library's oracle stratum allows all predicates, so it places no computational restriction on a verifier. It has no connection to Bitaid's oracle pool.
+[Trust.lean](Trust.lean) checks that the decision depends only on the visible log and persists across every finite sequence of requests.
 
 | Claim | Result in this model |
 |---|---|
@@ -134,8 +136,4 @@ Run from this directory with Lean 4.29.1 and Python 3.9 or later.
 
     python check.py
 
-The runner retrieves only two upstream Lean files pinned by revision and SHA-256, compiles them in a temporary directory, checks all 38 local modules with warnings treated as errors and runs the Python enumeration. Use --source PATH for an offline copy of the pinned upstream tree with LF endings and --lean PATH for a specific executable. No Mathlib is needed. The Rust comparison runs separately.
-
-The local modules contain 300 named theorems and 43 examples. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.
-
-Reference: [Factoring Trust](https://github.com/Cyphrme/factoring-trust).
+The runner compiles local modules offline with warnings treated as errors. Use --lean PATH to select an executable. Rust comparisons run separately. The runner asks Lean for the transitive axiom dependencies of each named theorem and rejects dependencies outside propext, Classical.choice and Quot.sound. Explicit theorem hypotheses still matter. The numerical probabilities are independently computed in Python. Its checks exhaust E=12 across all K against a separate enumeration, compare feasible count bounds through E=50, and check unanimous and zero support through E=250.

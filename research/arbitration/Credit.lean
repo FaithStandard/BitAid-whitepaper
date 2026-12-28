@@ -1,3 +1,4 @@
+-- Exploratory only. The declared financing proposal is outside the specification.
 import Std
 
 namespace Bitaid.Credit

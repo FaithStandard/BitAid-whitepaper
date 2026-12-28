@@ -1,11 +1,9 @@
-import Core.Foundation.Characterization
 import Deposit
 
-/- Draft #84 §3.6. Two uploads suffice to test the joint requirement.
+/- Merged #84 §3.6. Two uploads suffice to test the joint requirement.
    One element per distinct slot. Each candidate's flags refer to valid,
    timely proofs. Slot counts are distinct, not per-candidate counts. -/
 namespace Bitaid.Archives
-open Factoring
 
 structure Proof where
   log : Bool
@@ -74,34 +72,15 @@ structure RecordAt where
   proven : Nat
   serving : Nat
 
-def growth : Growth RecordAt where
-  grow r s := r.proven ≤ s.proven
-  refl _ := Nat.le_refl _
+def durable (p : RecordAt → Bool → Prop) : Prop :=
+  (∀ l x y, p l x ↔ p l y) ∧ (∀ l m x, p l x → l.proven ≤ m.proven → p m x)
 
-def durable (p : RecordAt → Bool → Prop) :=
-  Verifiable oracle () id growth.grow p
-
-theorem factors (p : RecordAt → Bool → Prop) :
-    durable p ↔ Determined p ∧ CertifiableGiven oracle () () p ∧
-      Factoring.Monotone growth p := by
-  have hc : Cohesive growth id := by
-    intro l m h
-    change l = m at h
-    subst m
-    exact .refl _
-  exact characterization_cohesive (S := oracle) (G := growth) (eR := ())
-    (eC := ()) oracle_closed () id trivial trivial hc p
-
-theorem historicalProof : durable (fun r _ => 10 ≤ r.proven) := by
-  apply (factors _).mpr
-  exact ⟨fun _ _ _ => Iff.rfl,
-    ⟨Unit, (), fun t _ => 10 ≤ t.1.proven, trivial,
-      fun _ _ => ⟨fun h => ⟨(),h⟩, fun ⟨_,h⟩ => h⟩⟩,
-    fun _ _ _ h g => Nat.le_trans h g⟩
+theorem historicalProof : durable (fun r _ => 10 ≤ r.proven) :=
+  ⟨fun _ _ _ => Iff.rfl, fun _ _ _ h g => Nat.le_trans h g⟩
 
 theorem availabilityNeedsMonitoring : ¬ durable (fun r _ => 10 ≤ r.serving) := by
   intro h
-  have bad : 10 ≤ 9 := ((factors _).mp h).2.2
+  have bad : 10 ≤ 9 := h.2
     ⟨10,10⟩ ⟨10,9⟩ false (Nat.le_refl _) (Nat.le_refl _)
   omega
 

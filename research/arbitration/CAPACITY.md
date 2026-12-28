@@ -38,7 +38,7 @@ Consider a 20-unit stake on a ruling that can direct 10. The operator supplied 1
 
 The model uses actual collectibility. A written promise alone does not establish that the operator can pay it. Other losses such as labor, reputation, future income or entry-bond penalties are outside this calculation.
 
-[FundingTrust.lean](FundingTrust.lean) applies Factoring Trust to a fixed verified seating receipt. The amount, exposure, maximum penalty multiplier and fee determine whether the unit met the numerical floor at acceptance. The same receipt is consistent with different private borrowing terms, so even an unrestricted verifier of those fields cannot establish that the operator personally bears twice the ruling exposure. A third party might possess additional evidence. The proof does not estimate how frequent any financing arrangement is.
+[FundingTrust.lean](FundingTrust.lean) checks which facts follow from a fixed verified seating receipt. The amount, exposure, maximum penalty multiplier and fee determine whether the unit met the numerical floor at acceptance. The same receipt is consistent with different private borrowing terms, so even an unrestricted verifier of those fields cannot establish that the operator personally bears twice the ruling exposure. A third party might possess additional evidence. The proof does not estimate how frequent any financing arrangement is.
 
 **Implication for later wording.** Report collateral collectible by the protocol separately from the operator's net economic exposure. Keep deterrence estimates conditional on who actually bears the loss. The current §10.2 already qualifies the personal-capital assumption. These findings do not require a loan market, an identity check or a ban on outside financing.
 

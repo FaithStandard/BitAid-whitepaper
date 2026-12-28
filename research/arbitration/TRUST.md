@@ -2,7 +2,7 @@
 
 An insurer can ask how much a particular authorization can spend, whether another signer can authorize a conflicting plan, and whether a second customer can still count the same collateral. Those are three separate questions. The first is arithmetic. The second needs shared signing history or sufficient honest overlap. The third depends on which outputs remain live when the customer needs them.
 
-The [README](README.md) gives reproduction steps, numerical examples and the original review study. This extension compares [the specification after #86](https://github.com/FaithStandard/BitAid-whitepaper/blob/e7475565fe8561b2a9755483060efcc0c0b102ba/bitaid_v6_specification.html), [draft #84](https://github.com/FaithStandard/BitAid-whitepaper/blob/e92406b5a052f2d517e174d543b965e4d1790bcc/bitaid_v6_specification.html) and [prototype a2df002](https://github.com/FaithStandard/Bitaid-prototype/tree/a2df002f63b093ad6cd1ba2a704265cbac4ca439). The unsigned-case and archive rules below refer to the draft. These findings do not amend it.
+The [README](README.md) gives reproduction steps, numerical examples and the original review study. The unsigned-case rules follow [merged #84](https://github.com/FaithStandard/BitAid-whitepaper/commit/16c138d). Historical Rust examples retain their original revisions for reproducibility.
 
 ## One missing vote can change pay
 
@@ -25,17 +25,15 @@ Once the candidates are fixed, compare the baseline where all missing seats upho
 
 The script checks every combination of per-seat permissions on up to three missing seats with upholding always allowed, at selected margins for 9, 30 and 90 scheduled votes. It compares all feasible completions with the endpoint rule. Mapping real ballot validation to attainable maxima, accounting for prior missing seats and checking durable replay remain implementation work.
 
-## Two decisions for draft #84
+## Unsigned cases after #84
 
 ### Can a caller enter the unsigned-case queue?
 
-§3.6 lets the caller claim. In [§10.7](https://github.com/FaithStandard/BitAid-whitepaper/blob/e92406b5a052f2d517e174d543b965e4d1790bcc/bitaid_v6_specification.html#L747-L748) the certificate identifies the caller as eligible, then the queue accepts only a listed seat's posting key. A timely caller-only claim could therefore exist without ever qualifying for a queue position. This is a textual conflict found while modeling the rules.
-
-Suggested change if caller claims are intended. Accept the caller key named by the certificate or a listed seat key. Keep all existing deadline, fee, certificate and escrow checks and the separate caller-only timeout. Test caller only, seat only, both, an unrelated key and a late claim. An implementation must distinguish timely filing from later attachment of the certificate.
+Yes. Under §10.7 a valid certificate can admit the caller or a listed seat. The filing must fall in (D, D + 1,008] with the fee locked. Certificate validation gates queue entry separately from the time of filing. The caller-only verdict deadline still applies. [Unsigned.lean](Unsigned.lean) assumes authenticated roles and a checked certificate.
 
 ### How many shards did the deposit actually buy?
 
-In [§3.6](https://github.com/FaithStandard/BitAid-whitepaper/blob/e92406b5a052f2d517e174d543b965e4d1790bcc/bitaid_v6_specification.html#L362-L367) consider 20 distinct slots with valid log proofs. Slots 1–10 prove only upload A. Slots 11–20 prove only B. No backup proves both. Each upload reaches half, so both are required. Each also reaches the ten-shard reconstruction threshold. Zero first-round slots qualify for payment because each winner must prove both. See [distinctQuorums](Archives.lean).
+In §3.6 consider 20 distinct slots with valid log proofs. Slots 1–10 prove only upload A. Slots 11–20 prove only B. No backup proves both. Each upload reaches half, so both are required. Each also reaches the ten-shard reconstruction threshold. Zero first-round slots qualify for payment because each winner must prove both. See [distinctQuorums](Archives.lean).
 
 A redraw might repair this. It can also receive no answers. The example says nothing about whether the original uploaders still have copies. Even with perfect overlap, paying ten distinct slots at a 330-sat floor requires at least 3,300 sats after fees. That is a necessary lower bound. Caps, missed slots and short terms can still leave fewer than ten.
 
@@ -53,9 +51,9 @@ Suggested minimal change. Keep the existing proof rule. Report separately for ea
 | Is the deposit accounted for? | [Deposit](Deposit.lean) conserves fees, awards and refunds before merging. [Archives](Archives.lean) separates proof, selection, funded capacity and ongoing availability. | Valid evidence, identity and price inputs, actual contract terms, repair, transaction construction and relay. |
 | What can a layer cover? | [Collateral](Collateral.lean) and [Coverage](Coverage.lean) bound source draws and model overlap, retirement, priority and shortfalls. A retired source cannot supply new coverage in the model. | Correct outstanding commitments and spend status, independent replacement authorization, actual control, claims correlation, costs and pricing. No profitability or solvency conclusion follows. |
 
-## Application of Factoring Trust
+## What a local observer can establish
 
-[Upstream theorem](https://github.com/Cyphrme/factoring-trust/blob/6d4a9286c5654efc96dae335b502561681cbed73/Core/Foundation/Characterization.lean#L701) is invoked directly in Trust, Records and Archives. Each application specifies what the observer sees and which future changes are allowed. The identity commitment exposes the modeled record. The unrestricted predicate stratum imposes no practical computation budget. These applications test information and persistence. They do not prove an efficient verifier over a short commitment.
+The proofs check independence from hidden information and persistence under allowed updates directly. The funding receipt is fixed, so only independence applies there.
 
 A signer can establish its recorded decision. It cannot infer every other signer's private behavior. A complete closed prefix can establish no timely claim under append-only growth. Early silence can change. A historical shard proof can remain on record after a server stops responding. Different claims require different observations, even for the same case.
 

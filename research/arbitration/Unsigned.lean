@@ -1,6 +1,6 @@
 import Std
 
-/- Draft #84, e92406b5, §§3.6 and 10.7. One round at a time.
+/- Merged #84, 16c138d, §§3.6 and 10.7. One round at a time.
    The caller supplies a consistent replay of the current roster. Heights
    are inclusive. A gap (including an unchecked posting) is not absence.
    Decisions classify the route, not permission to spend or a final award. -/
@@ -110,8 +110,8 @@ theorem unsignedRequiresBurial (tip depth d : Nat) (r : Option Round)
 
 -- Evaluate only on unsignedOnly, using the final D and postings observed
 -- through the inclusive replay height. Author and fee validity are inputs.
--- §10.7 certificate/queue admission is separate. Its seat-key condition
--- does not specify how to admit the caller allowed by §3.6.
+-- §10.7 accepts the caller or a listed seat after certificate validation.
+-- Filing time stays fixed when the certificate arrives later.
 inductive Author where
   | seat
   | caller
@@ -126,6 +126,18 @@ structure Posting where
 
 def valid (d : Nat) (p : Posting) : Bool :=
   p.author != .outsider && p.feeLocked && decide (d < p.height ∧ p.height ≤ d + 1008)
+
+def admitted (d : Nat) (p : Posting) (certificateOK : Bool) : Bool :=
+  certificateOK && valid d p
+
+theorem callerAdmission (d h : Nat) (fee cert : Bool) :
+    admitted d ⟨.caller, h, fee⟩ cert = true ↔
+      cert = true ∧ fee = true ∧ d < h ∧ h ≤ d + 1008 := by
+  change (cert && (fee && decide (d < h ∧ h ≤ d + 1008))) = true ↔ _
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+
+example : admitted 1008 ⟨.outsider, 2016, true⟩ true = false := by decide
+example : admitted 1008 ⟨.seat, 2016, true⟩ true = true := by decide
 
 def claimed (d : Nat) (ps : List Posting) (a : Author) : Bool :=
   ps.any fun p => p.author == a && valid d p
@@ -181,5 +193,66 @@ example : claims 1008 4032 (some [⟨.caller, 2016, true⟩]) (some 4032) = .pan
 example : claims 1008 4033 (some [⟨.caller, 2016, true⟩]) (some 4033) = .noClaim := by decide
 example : claims 1008 4033 (some [⟨.caller, 1009, true⟩, ⟨.seat, 2016, true⟩])
     none = .panel := by decide
+
+-- PR #19 at 702d029. For the case being replayed, tier and fee
+-- anchors come from the chain. An unread RPC result blocks evaluation.
+inductive Stamp where
+  | untimed
+  | timed (height : Nat)
+  | chain (height : Option Nat)
+  | unread
+
+def asOf (hold : Nat) : Stamp → Option Bool
+  | .untimed => some true
+  | .timed h => some (decide (h ≤ hold))
+  | .chain h => some (h.any (· ≤ hold))
+  | .unread => none
+
+-- Separate from the abstract claims function. A missing verdict at
+-- hold itself cannot yet authorize the caller-only no-claim path.
+def callerExit (buried hold grace : Nat) (known unread : Bool)
+    (verdict : Option Bool) : ClaimRoute :=
+  match verdict with
+  | none => .pending
+  | some true => .panel
+  | some false =>
+    if buried ≤ hold ∨ known = false ∨ (buried ≤ hold + grace ∧ unread = true)
+    then .pending else .noClaim
+
+theorem callerExitBound (b h g : Nat) (k u : Bool) (v : Option Bool)
+    (ok : callerExit b h g k u v = .noClaim) :
+    h < b ∧ k = true ∧ v = some false ∧ (u = false ∨ h + g < b) := by
+  cases v with
+  | none => simp [callerExit] at ok
+  | some x =>
+    cases x with
+    | true => simp [callerExit] at ok
+    | false =>
+      simp only [callerExit] at ok
+      split at ok
+      · contradiction
+      · cases k <;> cases u <;> simp_all <;> omega
+
+-- One validated receipt per distinct committee member for the same
+-- case, uploader and complete blob list. Exclude outsiders upstream.
+def receipted (signers : List (Fin 5)) : Bool :=
+  decide (3 ≤ signers.eraseDups.length)
+
+-- keep_live inside takeable. Query confirmation only for spent inputs.
+def takeable (spent confirmed : Option Bool) : Option Bool :=
+  match spent with
+  | none => none
+  | some false => some true
+  | some true => confirmed
+
+example : asOf 100 .untimed = some true := by decide
+example : asOf 100 (.chain (some 101)) = some false := by decide
+example : asOf 100 .unread = none := by decide
+example : callerExit 100 100 6 true false (some false) = .pending := by decide
+example : callerExit 106 100 6 true true (some false) = .pending := by decide
+example : callerExit 107 100 6 true true (some false) = .noClaim := by decide
+example : receipted [0, 0, 1] = false ∧ receipted [0, 1, 2] = true := by decide
+example : takeable (some true) none = none ∧
+    takeable (some false) none = some true := by decide
 
 end Bitaid.Unsigned
